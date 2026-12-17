@@ -45,6 +45,8 @@ output{font-weight:600;color:var(--blue)}#read{min-width:155px}#deltaText{min-wi
 }
 @media(max-width:760px){.bar button{padding:3px 6px}.bar select{padding:4px}.bar .row:last-child{justify-content:space-between;width:100%}.name{display:inline;font-size:14px;padding-left:7px}.bar .row:first-child{width:100%;justify-content:space-between}}
 @media(max-width:365px){.name{display:none}.bar label{font-size:12px}}
+.transfer{border-block:1px solid var(--line);padding:7px 10px;margin:5px 0 9px;text-align:center;background:#f4f8fc}#freq{min-width:82px}#probe{min-width:78px}.tools:has(#probe) .range{min-width:250px}
+@media(max-width:550px){.calc td,.calc th{font-size:12px;padding:4px 3px}#result .row:has([data-act="k0"]){display:grid;grid-template-columns:1fr 1fr;gap:5px}#result button[data-act^="k"]{padding:6px 2px;font-size:13px}}
 </style></head>
 <body>
 <header><div class="bar"><div class="row"><span class="brand">DVB-S2</span><span class="name">成形与调制虚拟实验室</span><a id="back">← 返回汇报</a></div>
@@ -61,9 +63,9 @@ const lesson=[
 ['source','比特与星座映射','每两个比特选中一个 QPSK（四相移相键控）星座点。横坐标是同相分量 Iₖ，纵坐标是正交分量 Qₖ，两者组成复符号。'],
 ['rate','符号率与采样率','符号时钟决定多久发送一个新符号，采样时钟决定多久计算一次波形。固定符号率，改变 L，比较下方两把时间尺。'],
 ['zeros','上采样与插零','将每个符号放到序号 n = kL 的位置，其余位置填零。播放插零过程，观察一个符号周期内的 L 个位置如何排列。'],
-['pulses','RRC 滤波器设计','根升余弦（RRC）脉冲决定单个符号如何影响相邻时刻。沿连续曲线每隔 Tₛ/L 取一个值，就得到数字成形滤波器的一个系数。'],
-['sum','数字卷积与脉冲叠加','每个符号产生一条按幅度缩放、按时间平移的脉冲。沿竖线读取四条脉冲在同一时刻的高度，相加就得到这一时刻的基带样值。'],
-['spectrum','时域与频域分析','缩短脉冲的拖尾与压缩信号带宽之间存在取舍。改变 α，对照时域脉冲、基带频谱和正交调制后的频谱。'],
+['pulses','RRC 滤波器设计','k = 0、1、2、3 依次代表第 1 至第 4 个输入符号。每个符号使用同一个根升余弦（RRC）脉冲，中心放在该符号的插零序列位置 p = kL。'],
+['sum','数字卷积与脉冲叠加','上图的每个非零输入 u[p] 产生中图的一条同色脉冲 u[p] h[n−p]。沿虚线相加四项，得到下图的输出样值。'],
+['spectrum','时域与频域分析','基带以 0 MHz 为频率参考。正交调制把频谱搬到 27 MHz 演示载波附近。拖动基带频点，观察同一分量在上变频前后的位置。'],
 ['analog','DAC 与模拟重建','数字发送机直接计算样值。零阶保持型 DAC（数模转换器）把每个数值变成一段恒定电压，模拟重建滤波器再抑制采样产生的频谱镜像。'],
 ['modulation','正交调制','按 DVB-S2 第 5.6 节，成形后的 I(t) 乘正弦载波，Q(t) 乘余弦载波。两路在同一时刻相加，得到一路实值带通信号。'],
 ['receive','接收端匹配滤波','假定载波同步理想，接收机已将信号还原为复基带。接收端再做一次 RRC 匹配滤波，补偿时延和增益后，每个符号只取一个判决样值。'],
@@ -72,7 +74,7 @@ const lesson=[
 const note=[
 ['实验范围与标准依据','星座标号按图 9，滚降系数与载波约定按第 5.6 节。为单独观察成形，直接用四个映射符号驱动滤波器，省略物理层帧头、导频与物理层加扰。实际成形器处理物理层成帧后的符号。符号率、演示载波、滤波器长度和接收机均为教学设置。'],
 ['采样与插值的关系','数学上可先写出连续波形 x(t)，再取 x[n] = x(nΔt)。数字实现直接从符号计算这些数值，后续由数模转换器输出电压。接收端模数转换器才对输入的模拟电压采样、量化。'],
-['插零序列与成形输出','输入序列记作 u[n]。当 n = kL 时，u[n] = aₖ，其余位置 u[n] = 0。经过滤波器，输出 x[n] = Σ u[m]h[n−m]。代入非零位置 m = kL 后，只需对符号序号 k 求和。'],
+['插零序列与成形输出','输入序列记作 u[n]。当 p = kL 时，u[p] = aₖ，其余位置 u[p] = 0。经过滤波器，输出 x[n] = Σ u[p]h[n−p]。代入非零位置 p = kL 后，只需对符号序号 k 求和。'],
 ['脉冲公式与滤波器延时','令 u = t/Tₛ，g(u) = [sin(πu(1−α)) + 4αu cos(πu(1+α))] / [πu(1−16α²u²)]。在 u = 0 和 ±1/(4α) 处取极限。本实验按 g(0) = 1 + α(4/π−1) 定标。数字滤波器保留 −6Tₛ 至 +6Tₛ 的系数，硬件把中心移到第 6L 个采样间隔处。图中均已补偿时延。'],
 ['从离散卷积到连续波形','离散样值 x[n] = Σ aₖ h[n−kL]，其中 h[m] = g(m/L)。连续参考曲线 x(t) = Σ aₖ g(t/Tₛ−k)。在图示时段内，各项均落在截取范围内。选择不同的 k，可单独追踪一次乘法。四符号以外输入取零，表中先计算再舍入。'],
 ['频谱的计算口径','设 ν = |f|/Rₛ，通带边缘为 (1−α)/2，截止点为 (1+α)/2。理想 RRC 幅度在两者之间为 cos[π(ν−(1−α)/2)/(2α)]。独立等概、零均值的长符号流经成形后，平均功率谱与滤波器幅度平方成正比。矩形脉冲对应 sinc²(ν)，旁瓣无限延伸。图中各谱按自身峰值归一化。'],
@@ -84,9 +86,9 @@ const note=[
 const from=new URLSearchParams(location.search).get('from'),page=from==='23'?23:22;
 $('back').href=(location.protocol==='file:'?'https://hxxbcy-mcc.github.io/dvb-s2-physical-layer/':'index.html')+(from==='home'?'':'#page-'+page);
 $('back').textContent=from==='home'?'← 返回汇报首页':'← 返回汇报第 '+page+' 页';
-let ch,L,a,n,bits,k,branch,offset,sigma,term,step,timer,mode,compare,span;
+let ch,L,a,n,bits,k,branch,offset,sigma,term,step,timer,mode,compare,span,probe;
 const seq=['00','01','11','10'],num=i=>String(i+1).padStart(2,'0'),fmt=(x,d=3)=>(Math.abs(x)<.5*10**-d?0:x).toFixed(d),bval=(b,j)=>(1-2*Number(b[j]))*Math.SQRT1_2,amp=(i,j=branch)=>bval(bits[i],j),lane=()=>branch?'Q':'I';
-function reset(){L=8;a=.2;n=10;bits=seq.slice();k=1;branch=0;offset=0;sigma=0;term=-1;step=8;mode=0;compare=true;span=0;$('sps').value=L;$('roll').value='0.20'}
+function reset(){L=8;a=.2;n=10;bits=seq.slice();k=1;branch=0;offset=0;sigma=0;term=-1;step=8;mode=0;compare=false;probe=-7.5;span=0;$('sps').value=L;$('roll').value='0.20'}
 function g(x,r=a){
  if(Math.abs(x)<1e-8)return 1+r*(4/pi-1);
  if(Math.abs(4*r*Math.abs(x)-1)<1e-8)return r/Math.sqrt(2)*((1+2/pi)*Math.sin(pi/(4*r))+(1-2/pi)*Math.cos(pi/(4*r)));
@@ -112,7 +114,7 @@ function plot(title,curves,opt={}){
  {h=174,lo=0,hi=4,max=1.45,min=-max,xt=ticks(Math.ceil(lo),Math.floor(hi)),yt=[-1,0,1],xlabel='t / Tₛ',cursor=null,marks=null}=opt;
  const left=36,right=W-18,bot=h-28,top=23,X=u=>left+(u-lo)*(right-left)/(hi-lo),Y=v=>top+(max-v)*(bot-top)/(max-min);
  let s=txt(2,14,title,ink,'start',14)+txt(W-3,14,xlabel,grey,'end',12);
- for(const u of xt)s+=line(X(u),top,X(u),bot)+txt(X(u),bot+18,u,grey);
+ for(const u of xt)s+=line(X(u),top,X(u),bot)+txt(X(u),bot+18,opt.xtLabel?opt.xtLabel(u):u,grey);
  for(const v of yt)s+=line(left,Y(v),right,Y(v),v?'#e2eaf2':'#94acc3')+txt(left-7,Y(v)+4,v,grey,'end');
  if(opt.extra)s+=opt.extra(X,Y,top,bot);
  for(const [fn,c,w,d,o] of curves){
@@ -150,34 +152,73 @@ function rate(){
  math('n = '+n+' = '+Math.floor(n/L)+' × '+L+' + '+n%L+'　→　t = '+n+'Δt = '+n/L+'Tₛ = '+fmt(n*100/3/L)+' ns')+
  tip('从 0 开始编号，第 '+(Math.floor(n/L)+1)+' 个周期内的样点序号为 '+Math.floor(n/L)*L+' 至 '+(Math.floor(n/L)*L+L-1)+'。右端点 n = '+4*L+' 属于下一周期。提高 L 只增加计算密度，四个符号仍携带 8 个映射比特。')
 }
+// Each colored input position p = kL is aligned to the center of h[n-p].
+function inputs(upto,selected=-1,calc=false){
+ const z=lane(),val=i=>i%L===0?amp(i/L):0;
+ return plot(z+' 路插零序列 u[p]',[],{h:133,calc,max:1.2,cursor:n/L,
+  xt:[0,1,2,3,4],xlabel:'输入位置 p',xtLabel:x=>x*L,yt:[0],
+  extra:(X,Y,t,b)=>bits.map((_,i)=>txt(X(i)+10,amp(i)>0?b-6:t+14,'k='+i,C[i])).join(''),
+  marks:ticks(0,4*L-1).map(i=>[i/L,val(i),i>upto?'#cdd8e4':i%L?grey:C[i/L],i===selected*L?6:i%L?1.9:4,true])
+ })
+}
 function zeros(){
- const val=i=>i%L===0&&i<4*L?amp(i/L):0,pts=ticks(0,step).map(i=>[i/L,val(i),i===step?C[2]:i%L?grey:C[branch],i===step?5:3,true]);
- return legend([['符号值',C[branch]],['插入的零',grey],['当前写入',C[2]]])+
- plot(lane()+' 路输入符号',[],{h:138,max:1.18,marks:bits.map((b,i)=>[i,amp(i),C[branch],5,true])})+
- plot('插零序列 · '+(step+1)+' / '+4*L,[],{h:152,max:1.18,cursor:step/L,marks:pts,xt:[0,1,2,3,4]})+
- math('n = '+step+'　'+(step%L?'插入 0，等待滤波器计算该时刻的输出':'写入 '+lane()+'<sub>'+step/L+'</sub> = '+fmt(val(step))))+
- tip('相邻两个符号之间插入 '+(L-1)+' 个零。当前输入为 '+fmt(val(step))+'，经过成形滤波后，同一时刻的输出为 <b>'+fmt(base(step/L))+'</b>。各个符号的脉冲会延伸到相邻周期。')
+ const z=lane(),i=Math.floor(n/L);
+ return legend(bits.map((_,j)=>['k = '+j,C[j]]).concat([['待写入','#8b9fb6']]))+
+ plot(z+' 路输入符号',[],{h:138,max:1.18,xt:[0,1,2,3,4],xtLabel:x=>x===4?'结束':'k='+x,marks:bits.map((b,j)=>[j,amp(j),C[j],5,true])})+
+ inputs(step,i)+caption('上图每格为一个符号周期 Tₛ。下图每格分成 '+L+' 个采样间隔，每个间隔 Δt = '+fmt(100/3/L)+' ns。绿色虚线指示当前写入位置。')+
+ math('p = '+step+'　'+(step%L?'写入 0，距本周期起点 '+i*L+' 已经过 '+step%L+' 个采样间隔':'写入 '+z+'<sub>'+i+'</sub> = '+fmt(amp(i)))+'　·　已写入 '+(step+1)+' / '+4*L+' 点')+
+ tip('<b>从插零到卷积</b>　完整序列只有 p = '+bits.map((b,j)=>j*L).join('、')+' 四处保留符号值。每一处产生一条平移后的脉冲。其余位置乘以任意系数都得零。'+
+ '用完整序列计算，'+z+'['+n+'] = '+fmt(base(n/L),4)+'。<a href="#sum">查看同一时刻的四项乘积 →</a>')
 }
 function pulse(){
- const m=n-k*L,r=span?6:3,u=m/L;
- return plot('g(t/Tₛ) 与 h[m]',[[x=>g(x),C[0]]],{lo:-r,hi:r,max:1.2,min:-.42,h:250,yt:[0,.5,1],xt:span?[-6,-4,-2,0,2,4,6]:[-3,-2,-1,0,1,2,3],cursor:Math.abs(u)<=r?u:null,marks:ticks(-r*L,r*L).map(i=>[i/L,g(i/L),i===m?C[2]:C[0],i===m?6:2.8,true])})+
- caption('曲线为连续脉冲，圆点为间隔 Δt 的系数。'+(Math.abs(u)>r?'当前系数在局部窗口外，可切换到全长。':'绿色圆点为本次卷积使用的系数。'))+
- math('k = '+k+'，n = '+n+'　→　m = n − kL = '+m+'　→　h['+m+'] = g('+u+') = <b>'+fmt(g(u),5)+'</b>')+
- split(panel('采样间距','Δt = '+fmt(100/3/L)+' ns。L 增大时，同一条脉冲上取得的系数更密。'),panel('滤波器长度','总跨度 12Tₛ，共 12L + 1 = '+(12*L+1)+' 个系数，单端群时延为 '+6*L+' 个样点。'))+
- tip('脉冲的中心位于 m = 0。第 k 个符号把中心移到 n = kL。改变 α 可观察旁瓣变化，改变 k 可查看当前输出使用哪一个系数。')
+ const p=k*L,m=n-p,W=$('result').clientWidth,compact=W<550;
+ const lo=span?k-6:0,hi=span?k+6:4,l=compact?46:58,r=W-25,X=x=>l+(x-lo)*(r-l)/(hi-lo);
+ const Y=v=>248-v*112,xn=X(n/L),xk=X(k),stride=span&&compact?3:span&&W<780?2:1;
+ const tick=ticks(lo,hi).filter(x=>(x-k)%stride===0);
+ let s=txt(1,15,'插零后的符号位置',ink,'start',14)+txt(W-2,15,'Δt = Tₛ / '+L,grey,'end',13);
+ s+=line(X(0),72,X(4<hi?4:hi),72,grey);
+ for(const x of tick){
+  // Leave room for the exact sample index even when it lies next to a major tick.
+  if(Math.abs(X(x)-xn)<(compact?32:40))continue;
+  s+=line(X(x),117,X(x),288,'#d5e1ec')+txt(X(x),307,x,ink)+txt(X(x),328,x*L,ink)+txt(X(x),349,(x-k)*L,C[0]);
+ }
+ s+=txt(xn,307,+(n/L).toFixed(4),C[2],'middle',12)+txt(xn,328,n,C[2])+txt(xn,349,m,C[2]);
+ s+=txt(0,307,'t/Tₛ',grey,'start',12)+txt(0,328,'n',grey,'start')+txt(0,349,'m',C[0],'start');
+ for(let i=0;i<4*L;i++)if(i%L!==0)s+=dot(X(i/L),72,'#9badbf',Math.min(2.4,(r-l)/((hi-lo)*L)*.32));
+ bits.forEach((b,i)=>{
+  const x=X(i),focus=i===k;
+  if(!span||W>=620||focus)s+=txt(x,39,'k='+i,C[i])+txt(x,57,'p='+i*L,C[i],'middle',12);
+  s+=dot(x,72,C[i],focus?6:4);
+ });
+ s+=txt(1,108,'系数 h[n − '+p+']',ink,'start',14)+txt(W-2,108,'n = '+n+'，m = '+m,C[2],'end',14);
+ for(const y of [0,.5,1])s+=line(l,Y(y),r,Y(y),y?'#e4edf6':'#93aac3')+txt(l-6,Y(y)+4,y,grey,'end');
+ s+=line(xk,115,xk,288,C[k],1.6,'3 4');
+ const radius=Math.min(3,(r-l)/((hi-lo)*L)*.31);
+ for(let j=lo*L;j<=hi*L;j++){
+  const x=X(j/L),v=g((j-p)/L);
+  s+=line(x,Y(0),x,Y(v),C[0],1)+dot(x,Y(v),C[0],radius)
+ }
+ s+=path(arr(601,i=>{let u=lo+(hi-lo)*i/600;return [X(u),Y(g(u-k))]}),C[0],1.9);
+ s+=line(xn,68,xn,90,C[2],1.8,'5 4')+line(xn,114,xn,291,C[2],1.8,'5 4')+dot(xn,Y(g(m/L)),C[2],6);
+ if(m!==0)s+=line(xk,121,xn,121,C[2],1.5)+line(xk,117,xk,125,C[2])+line(xn,117,xn,125,C[2]);
+ return '<div class="row">'+bits.map((b,i)=>btn('k='+i+'　比特 '+b,'k'+i,k===i)).join('')+'</div>'+
+ svg(W,360,s,'上排为插零输入位置，下面为以第 '+p+' 号样点为中心的脉冲。第 '+n+' 号样点使用系数 h['+m+']')+
+ caption('横轴依次为时间 t/Tₛ、样点编号 n、相对下标 m。绿色虚线标出当前 n。'+(span?'全长视图还显示四符号区间外的脉冲尾部。':'上排灰点为插入的零，彩色点只表示位置。'))+
+ math('第 '+(k+1)+' 个符号的中心 p = '+k+' × '+L+' = '+p+'　·　m = n − p = '+n+' − '+p+' = <b>'+m+'</b><br>相对时间 '+m+'Δt = '+m/L+' Tₛ　→　h['+m+'] = g('+m/L+') = <b>'+fmt(g(m/L),5)+'</b>')+
+ tip('相邻两个符号中心相距 <b>'+L+' 个采样间隔</b>，中间插入 '+(L-1)+' 个零。固定 n，切换 k，脉冲中心随符号移动，滤波器系数本身不变。'+(m<0?'当前样点在脉冲中心左侧，因此相对下标为负。':'')+' <a href="#sum">查看这项如何参与卷积 →</a>')+
+ split(panel('采样间距','Δt = '+fmt(100/3/L)+' ns。L 增大时，同一条脉冲上取得的系数更密。'),panel('滤波器长度','总跨度 12Tₛ，共 12L + 1 = '+(12*L+1)+' 个系数，单端群时延为 '+6*L+' 个样点。'))
 }
 function sum(){
  const u=n/L,z=lane(),fn=x=>base(x);
- const rows=bits.map((b,i)=>[i,fmt(amp(i)),n-i*L,fmt(g(u-i),4),fmt(part(u,i,branch),4)]);
- return '<div class="calc"><div>'+legend(bits.map((b,i)=>['k = '+i,C[i]]))+
- plot('各符号的贡献',bits.map((b,i)=>[x=>part(x,i,branch),C[i],i===term?3:1.9,'',term<0||i===term?1:.18]),{calc:true,h:158,cursor:u,max:1.1,marks:bits.map((b,i)=>[u,part(u,i,branch),C[i],term===i?6:3.6])})+
- plot(z+' 路叠加结果',[[fn,ink]],{calc:true,h:154,cursor:u,max:1.6,marks:samples(fn,ink).concat([[u,fn(u),C[2],5]])})+
- '</div><div><h2>'+z+'['+n+'] = Σ '+z+'ₖ h['+n+' − '+L+'k]</h2><div class="row pad">'+btn('全部','all',term<0)+bits.map((b,i)=>btn('k = '+i,'term'+i,term===i)).join('')+'</div>'+
- table(['k',z+'ₖ','n − kL','h[n−kL]','乘积'],rows,term)+
- math((term<0?'四项相加':z+'<sub>'+term+'</sub> × h['+(n-term*L)+'] = '+rows[term][4]+'　·　四项相加')+'　<b>'+z+'['+n+'] = '+fmt(fn(u),4)+'</b>')+'</div></div>'+
- tip('<b>同一时刻</b>　I['+n+'] = '+fmt(base(u,0),4)+'，Q['+n+'] = '+fmt(base(u,1),4)+'。选择 k 可突出对应脉冲和表格行。每向前一步，系数下标都增加 1。')
+ const rows=bits.map((b,i)=>[i,i*L,fmt(amp(i)),n-i*L,fmt(g(u-i),4),fmt(part(u,i,branch),4)]);
+ return '<div class="calc"><div>'+inputs(4*L-1,term,true)+
+ plot('各符号的贡献',bits.map((b,i)=>[x=>part(x,i,branch),C[i],i===term?3:1.9,'',term<0||i===term?1:.18]),{calc:true,h:143,cursor:u,max:1.1,marks:bits.map((b,i)=>[u,part(u,i,branch),C[i],term===i?6:3.6])})+
+ plot(z+' 路叠加结果',[[fn,ink]],{calc:true,h:141,cursor:u,max:1.6,marks:samples(fn,ink).concat([[u,fn(u),C[2],5]])})+
+ '</div><div><h2>'+z+'['+n+'] = Σ u[p] h['+n+' − p]</h2><p class="small">只保留 p = kL 的四项。点击 k，沿相同颜色追踪输入和脉冲。</p><div class="row pad">'+btn('全部','all',term<0)+bits.map((b,i)=>btn('k = '+i,'term'+i,term===i)).join('')+'</div>'+
+ table(['k','p','u[p]','n − p','h[n−p]','乘积'],rows,term)+
+ math((term<0?'':('u['+term*L+'] × h['+(n-term*L)+'] ≈ '+rows[term][5]+'<br>'))+'四项相加　<b>'+z+'['+n+'] ≈ '+fmt(fn(u),4)+'</b>')+'</div></div>'+
+ tip('<b>沿绿色虚线看第 '+n+' 号样点</b>　插零输入 u['+n+'] = '+(n%L?'0':fmt(amp(n/L)))+'，成形输出 '+z+'['+n+'] ≈ '+fmt(fn(u),4)+'。'+(n%L?'这里插入的零只让 u['+n+'] × h[0] 这一项为零，其他位置的输入仍有贡献。':'当前符号乘以 h[0]，还要加上其他符号的贡献。')+'<br>两路独立求和，I['+n+'] ≈ '+fmt(base(u,0),4)+'，Q['+n+'] ≈ '+fmt(base(u,1),4)+'。负下标表示脉冲中心左侧的系数，图中已补偿群时延。')
 }
-
 function spectrum(){
  const edge=15*(1+a),flat=15*(1-a);
  function H(f){const x=Math.abs(f);return x<=flat?1:x>=edge?0:Math.cos(pi*(x-flat)/(60*a))}
@@ -199,13 +240,30 @@ function spectrum(){
   const m=Math.max(...arr(1201,i=>raw(i/10-60)));
   return f=>raw(f)/m
  }
- const curves=(x,y)=>compare?[[y,grey,1.7,'5 4'],[x,C[0]]]:[[x,C[0]]],
- ps=(rfBand)=>plot(rfBand?'带通频谱':'基带频谱',curves(power(H,rfBand),power(sinc,rfBand)),{lo:-60,hi:60,xt:[-60,-30,0,30,60],h:171,min:0,max:1.12,yt:[0,.5,1],xlabel:'f / MHz',extra:(X,Y,t,b)=>(rfBand?[-27,27]:[0]).map(c=>[-edge,edge].map(d=>line(X(c+d),t,X(c+d),b,C[2],1.4,'4 3')).join('')).join('')});
- return legend([['RRC 成形',C[0]],...(compare?[['矩形脉冲对照',grey]]:[]),['RRC 截止频率',C[2]]])+
- plot('单位符号脉冲',curves(x=>g(x),[[-3,0],[-.5,0],[-.5,1],[.5,1],[.5,0],[3,0]]),{lo:-3,hi:3,h:140,min:-.4,max:1.2,yt:[0,1]})+
- ps(false)+ps(true)+caption((mode?'四个符号的归一化能量谱，形状随比特顺序改变。':'长随机符号流的归一化平均功率谱，描述统计平均结果。')+'带通谱围绕 ±27 MHz 分布。')+
- math('单边基带截止频率 '+fmt(edge,2)+' MHz　·　正频带宽 B = (1 + α)Rₛ = <b>'+fmt(2*edge,2)+' MHz</b>')+
- tip('α 从 0.20 增至 0.35 时，理论带宽从 36 增至 40.5 MHz，脉冲远端的旁瓣总体衰减更快。这里用理想脉冲计算连续频谱，有限长度滤波器会产生带外泄漏。')
+ const curves=(x,y)=>compare?[[y,grey,1.7,'5 4'],[x,C[0]]]:[[x,C[0]]];
+ const f=probe,up=27+f,pretty=x=>String(+x.toFixed(2)),pink='#ab3c18',mirror='#7947a1';
+ function ps(band){
+  const fn=power(H,band),frequencies=band?[[up,pink],[-up,mirror]]:[[f,pink]];
+  const title=band?'② 实带通信号 s(t)':'① 复基带 I(t) + jQ(t)';
+  return plot(title,curves(fn,power(sinc,band)),{lo:-60,hi:60,xt:band?[-54,-27,0,27,54]:[-60,-30,0,30,60],h:186,min:0,max:1.28,yt:[0,.5,1],xlabel:'f / MHz',
+   extra:(X,Y,t,b)=>{
+    let s='';
+    for(const c of (band?[-27,27]:[0])){
+     for(const d of [-edge,edge])s+=line(X(c+d),Y(1.04),X(c+d),b,C[2],1.4,'4 3');
+     s+=line(X(c-edge),Y(1.04),X(c+edge),Y(1.04),C[2],1.2)
+    }
+    for(const [x,col] of frequencies)s+=line(X(x),Y(1.08),X(x),b,col,1.6,'4 3')+txt(X(x),Y(1.13),pretty(x),col,band&&Math.abs(x)<12?(x<0?'end':'start'):'middle');
+    return s
+   },marks:frequencies.map(([x,col])=>[x,fn(x),col,5])})
+ }
+ return legend([['RRC 成形',C[0]],['频带边界',C[2]],['跟踪频点',pink],['负频率镜像',mirror],...(compare?[['矩形脉冲对照',grey]]:[])])+
+ ps(false)+
+ '<div class="transfer"><b>上变频</b>　基带 '+pretty(f)+' MHz　→　正频率 27 '+(f<0?'−':'+')+' '+pretty(Math.abs(f))+' = <strong style="color:'+pink+'">'+pretty(up)+' MHz</strong>　·　镜像 <strong style="color:'+mirror+'">−'+pretty(up)+' MHz</strong></div>'+
+ ps(true)+caption(mode?'四符号归一化能量谱。复基带可不对称，最大值也可偏离 0 MHz。实带通信号的正负频谱互为镜像。':'长随机符号流的归一化平均功率谱。两图分别归一化，标记追踪蓝色曲线的频率位置。')+
+ math('基带范围 −'+pretty(edge)+' 至 +'+pretty(edge)+' MHz　→　正频带 '+pretty(27-edge)+' 至 '+pretty(27+edge)+' MHz<br>理论带宽 B = (1 + α)Rₛ = <b>'+pretty(2*edge)+' MHz</b>。搬移只改变中心频率，负频率镜像不另占一个射频信道。')+
+ tip('<b>基带、带通与通带</b>　基带描述调制前的 I、Q 波形。正交调制把它们合成为载波附近的实带通信号。滤波器的“通带”指信号能以规定增益通过的频率范围。本例理想 RRC 的平坦通带为 ±'+pretty(flat)+' MHz，随后滚降到 ±'+pretty(edge)+' MHz。')+
+ plot('时域 · 单位符号脉冲',curves(x=>g(x),[[-3,0],[-.5,0],[-.5,1],[.5,1],[.5,0],[3,0]]),{lo:-3,hi:3,h:148,min:-.4,max:1.2,yt:[0,1]})+
+ caption('α 从 0.20 增至 0.35 时，理论带宽从 36 增至 40.5 MHz，脉冲远端旁瓣总体衰减更快。频谱按理想脉冲计算，有限长度滤波器会产生带外泄漏。')
 }
 function analog(){
  const u=n/L;
@@ -282,13 +340,14 @@ function controls(){
  const lanes=btn('I 路','lane0',!branch)+btn('Q 路','lane1',branch);
  let t='';
  if([2,4,8,9].includes(ch))t+=lanes;
- if([3,8].includes(ch))t+='<span>符号</span>'+bits.map((b,i)=>btn('k='+i,'k'+i,k===i)).join('');
- if(ch===3)t+=btn(span?'放大中心':'查看全长','span');
+ if(ch===8)t+='<span>符号</span>'+bits.map((b,i)=>btn('k='+i,'k'+i,k===i)).join('');
+ if(ch===3)t+=btn(span?'四符号区间':'查看脉冲全长','span');
  if([2,4,7].includes(ch))t+='<button id="play" class="primary">播放</button><button data-act="replay">重播</button>';
  if([1,2,3,4,6,7].includes(ch))t+='<div class="range"><button id="minus" class="step" aria-label="上一个样点" data-act="minus">−</button><input id="at" aria-label="采样序号" type="range" min="0" max="'+(4*L-1)+'" step="1"><button id="plus" class="step" aria-label="下一个样点" data-act="plus">+</button></div><output id="read"></output>';
- if(ch===5)t=btn('长随机序列','mode0',mode===0)+btn('当前四个符号','mode1',mode===1)+btn('矩形脉冲对照','compare',compare);
+ if(ch===5)t=btn('长随机序列','mode0',mode===0)+btn('当前四个符号','mode1',mode===1)+btn('矩形脉冲对照','compare',compare)+'<div class="range"><label for="probe">基带频点</label><input id="probe" type="range" min="-'+15*(1+a)+'" max="'+15*(1+a)+'" step="0.25" value="'+probe+'"><output id="freq">'+probe+' MHz</output></div>';
  if(ch>=8)t+='<div class="range"><label for="delta">定时偏差</label><input id="delta" type="range" min="'+(-L/2)+'" max="'+L/2+'" step="1" value="'+offset+'"><output id="deltaText"></output></div><div class="range"><label for="noise">噪声 σ</label><input id="noise" type="range" min="0" max="0.5" step="0.01" value="'+sigma+'"><output id="noiseText"></output></div>'+btn('调零','clean');
  $('tools').style.display=t?'flex':'none';$('tools').innerHTML=t;
+ if($('probe'))$('probe').oninput=e=>{probe=+e.target.value;$('freq').textContent=probe+' MHz';draw()};
  if($('at'))$('at').oninput=e=>{stop();move(+e.target.value)};
  if($('play'))$('play').onclick=()=>timer?stop():play();
  if($('delta')){
@@ -311,7 +370,7 @@ document.addEventListener('click',e=>{
  if(v==='replay')return play(true);
  if(v==='minus'||v==='plus')return move(n+(v==='plus'?1:-1));
  if(v.startsWith('bit'))bits[k]=v.slice(3);
- if(v.startsWith('k')){k=+v.slice(1);if(term>=0)term=k}
+ if(v.startsWith('k')){k=+v.slice(1);if(ch===3||term>=0)term=k}
  if(v.startsWith('lane'))branch=+v.slice(4);
  if(v.startsWith('term'))k=term=+v.slice(4);
  if(v==='all')term=-1;
@@ -340,7 +399,7 @@ $('sps').onchange=e=>{
  stop();const old=n/L,d=offset/L;L=+e.target.value;n=step=Math.min(4*L-1,Math.round(old*L));offset=Math.round(d*L);
  $('notice').textContent=[old!==n/L?'采样网格已改变，观察时刻从 '+old+' Tₛ 对齐到最近可用样点 '+n/L+' Tₛ。':'',d!==offset/L?'定时偏差已对齐到 '+offset/L+' Tₛ。':''].join('');controls()
 };
-$('roll').onchange=e=>{stop();a=+e.target.value;controls()};
+$('roll').onchange=e=>{stop();a=+e.target.value;probe=Math.max(-15*(1+a),Math.min(15*(1+a),probe));controls()};
 $('reset').onclick=()=>{reset();show()};
 window.addEventListener('hashchange',show);
 let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(draw,80)});
