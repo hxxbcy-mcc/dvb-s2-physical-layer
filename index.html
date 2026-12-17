@@ -129,7 +129,7 @@ figure output{font-variant-numeric:tabular-nums;display:inline-block;min-width:4
 .hits span{display:block;color:#465e76;font-size:14px;line-height:1.55;overflow-wrap:anywhere;margin-top:5px}
 .hits mark{background:#ffecaa}
 header button{padding-inline:.72cqw}
-.iqGraph{width:45cqw;height:19.4cqw;font:28px Arial,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}.iqGraph .sample{font-size:30px}</style>
+.iqGraph{width:45cqw;height:19.4cqw;font:28px Arial,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}.iqGraph .sample{font-size:30px}.labLink{border:1px solid #94c2bb;padding:.48cqw .72cqw;background:#eff9f6;color:#065a51;text-decoration:none;border-radius:.28cqw;font-weight:600;white-space:nowrap}.labLink:hover{background:#d6efe9}</style>
 <div id="deck"><header><strong>DVB-S2</strong>ETSI EN 302 307-1　V1.4.1　/　2014-11<div class="spacer"></div><button onclick="go(-1)">首页</button><button onclick="go(1)">系统框图</button><button onclick="openSearch()" title="按 / 打开全局搜索">全局搜索</button><button onclick="lexicon.showModal()">缩写表</button><button onclick="topicsDialog.showModal()">章节目录</button><button id="source">协议原文</button><button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">全屏</button></header><main></main><footer></footer><div id="progress"></div></div>
 <dialog id="detail"><nav><span id="caption"></span><div class="spacer"></div><button onclick="detail.close();paperAt(page)">查看整页</button><button onclick="detail.close()">关闭 ×</button></nav><img id="large" alt="协议插图"></dialog><dialog id="lexicon"><nav>缩写与字段释义<div class="spacer"></div><button onclick="lexicon.close()">关闭 ×</button></nav><div id="words"></div></dialog><dialog id="topicsDialog"><nav>章节目录<div class="spacer"></div><button onclick="topicsDialog.close()">关闭 ×</button></nav><div id="choices" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px"></div></dialog><dialog id="reader"><nav><button onclick="paperAt(page-1)">上一页</button><select aria-label="原文页码" id="number"></select><button onclick="paperAt(page+1)">下一页</button><button onclick="paper.classList.toggle('zoom')">缩放</button><div class="spacer"></div><button onclick="reader.close()">关闭 ×</button></nav><img id="paper" alt="ETSI 协议原文"></dialog>
 <dialog id="finder" aria-label="全局搜索"><nav><input type="search" aria-label="搜索关键词" placeholder="搜索全篇、缩写或协议条款"><select aria-label="搜索范围"><option value="all">全部</option><option value="deck">汇报页面</option><option value="paper">协议原文</option></select><button onclick="finder.close()">关闭 ×</button></nav><output></output><div class="hits"></div></dialog>
@@ -392,7 +392,7 @@ let entries;
 function indexLessons(){
  const options=names=>names.join(' '),tmp=document.createElement('div');
  const records=slides.map(([group,sec,p,title,a,b,f,k],i)=>{
-  const extras={overview:regions.cn[2].map(r=>r[0]).join(' ')+' '+'中文图 英文原图 Functional block diagram of the DVB-S2 System',path:signalPath(),perf:performanceRows.map(r=>r.join(' ')).join(' '),pilot:'导频块数 时隙数 8PSK 16APSK 32APSK',calc:'开启导频 关闭导频 PLFRAME 帧时长 频谱效率',psk:'单位圆 相位',apsk:'半径比 表 9 表 10',iq:'合成波形 归一化幅度',rrc:'滚降 30 MBaud 36 MHz'};
+  const extras={overview:regions.cn[2].map(r=>r[0]).join(' ')+' '+'中文图 英文原图 Functional block diagram of the DVB-S2 System',path:signalPath(),perf:performanceRows.map(r=>r.join(' ')).join(' '),pilot:'导频块数 时隙数 8PSK 16APSK 32APSK',calc:'开启导频 关闭导频 PLFRAME 帧时长 频谱效率',psk:'单位圆 相位',apsk:'半径比 表 9 表 10',iq:'合成波形 归一化幅度',rrc:'滚降 30 MBaud 36 MHz 成形与调制实验 IQ-RRC 上采样 插零 采样点 数模转换 DAC 重建滤波'};
   let graphic=teachingFigure(k)||extras[k]||'';
   if(['addr','gold','pls'].includes(k))for(let j=0;j<(k==='addr'?4:2);j++)graphic+={addr:addressExample,gold:goldExample,pls:plsExample}[k](j,options);
   tmp.innerHTML=graphic.replace(/<\//g,' </');
@@ -426,6 +426,7 @@ function openSearch(){finder.showModal();searchAll();query.focus();query.select(
 query.oninput=scope.onchange=searchAll;
 query.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();e.stopPropagation();hits.querySelector('button')?.click()}};
 
+function labLink(){return '<a class="labLink" href="IQ-RRC.html?from='+(pos<0?'home':pos+1)+'">成形与调制实验 ↗</a>'}
 function go(i){
  cancelAnimationFrame(iqFrame);
  pos=i>=slides.length||i<0?-1:i;
@@ -437,11 +438,11 @@ function go(i){
  source.onclick=()=>paperAt(home?15:+p);
  hideHint();if(home){
  main.innerHTML='<h1>DVB-S2 系统架构与物理层技术</h1><div class="map">'+modules.map((name,j)=>button('<b>'+['§ 1–4','§ 5.1','§ 5.2','§ 5.3','§ 5.4','§ 5.5','§ 5.6','§ 6 · A–M'][j]+'</b><h3>'+name+'</h3><small>'+topics[j]+'</small>','jump('+j+')')).join('')+'</div>';
- foot.innerHTML='<div class="spacer"></div>'+button('参数速算','go(slides.length-1)')+button('开始讲解　→','go(0)','primary');
+ foot.innerHTML='<div class="spacer"></div>'+labLink()+button('参数速算','go(slides.length-1)')+button('开始讲解　→','go(0)','primary');
  return;
  }
  main.innerHTML=chapterNav(pos)+'<h2>'+title+'</h2><div class="content"><article><p>'+typeset(a)+'</p><p>'+typeset(b)+'</p>'+focusBlock()+'<div class="formula">'+typeset(formula)+'</div></article><figure></figure></div>';
- foot.innerHTML='<em>§ '+section+'</em>　/　'+group+'　·　'+(pos+1)+' / '+slides.length+'<div class="spacer"></div>'+(pos>2?button('↩ 返回第 3 页 · 发送链路','go(2)','backPath'):'')+(pos===0?[9,13,21]:extraPages[pos-1]||[]).map(n=>button('p.'+n,'paperAt('+n+')')).join('')+'<div class="spacer"></div>'+button('←　上一页','go(pos-1)')+button(pos===slides.length-1?'返回首页':'下一页　→','go(pos+1)','primary');
+ foot.innerHTML='<em>§ '+section+'</em>　/　'+group+'　·　'+(pos+1)+' / '+slides.length+'<div class="spacer"></div>'+([21,22].includes(pos)?labLink():'')+(pos>2?button('↩ 返回第 3 页 · 发送链路','go(2)','backPath'):'')+(pos===0?[9,13,21]:extraPages[pos-1]||[]).map(n=>button('p.'+n,'paperAt('+n+')')).join('')+'<div class="spacer"></div>'+button('←　上一页','go(pos-1)')+button(pos===slides.length-1?'返回首页':'下一页　→','go(pos+1)','primary');
  draw(kind,settings.get(kind)??(kind==="perf"?15:0));
 }
 function grid(rows){const header=['表 13 节选','表 B.4 首行节选','模式','业务类型','分类维度'].includes(rows[0][0]); return '<table class="'+(header?'data':'results')+'">'+rows.map(line=>'<tr>'+line.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>'}
@@ -707,5 +708,7 @@ choices.innerHTML=chapters.map(([name,a,b],c)=>'<section><h3>第'+'一二三四'
  const j=subgroups.indexOf(i);
  return (j<0?'':'<h4>'+groups[j]+'</h4>')+button(row[3],'topicsDialog.close();go('+i+')')
 }).join('')+'</section>').join('');
-go(-1)
+function openPage(){const m=location.hash.match(/^#page-(22|23)$/);go(m?Number(m[1])-1:-1)}
+window.addEventListener('hashchange',openPage);
+openPage()
 </script></html>

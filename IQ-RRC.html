@@ -1,0 +1,188 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从离散符号到射频波形 | DVB-S2 交互实验</title>
+<style>body{margin:0;background:#eef3f8;color:#102d4b;font:18px "Microsoft YaHei",sans-serif}main{max-width:1200px;margin:auto;background:white}svg{scroll-margin-top:90px;width:100%;display:block}text{font-family:"Microsoft YaHei",sans-serif;fill:#153450}.ctl{padding:18px 5%;display:flex;align-items:center;gap:18px;flex-wrap:wrap}input{flex:1;min-width:130px}button,select{font:inherit;background:white;border:1px solid #94adc9;padding:6px 12px;border-radius:5px;color:inherit}body{line-height:1.7}section,header{padding:12px 5%}section{scroll-margin-top:92px}header,footer,.path{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header{background:#123555;color:white;font-size:16px}header a{color:white}a{color:#12549a;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}h1{font-size:clamp(28px,3.5vw,43px);margin:12px 0}h2{color:#124f8c;font-size:25px;margin:23px 0 8px}p{margin:.6em 0 1em}.box,.formula{padding:14px 20px;border-left:4px solid #16756b;background:#eef8f6;margin:16px 0}.formula{background:#f0f6fd;border-color:#135b9e;font-weight:600}.path{padding:10px 0;border-block:1px solid #bfd3e6;font-size:17px}button,select{cursor:pointer}button:hover{background:#e0edf9}input{accent-color:#125b9c;min-width:80px}table{width:100%;border-collapse:collapse;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}th,td{padding:8px 7px;border-bottom:1px solid #cddde8;white-space:nowrap}th{background:#f1f6fb}.pick,.pick th{background:#d9f5eb;color:#075447;font-weight:700}.scroll{overflow:auto}.muted{font-size:16px;color:#49627b}details{border-top:1px solid #ccdcea;padding:14px 0}summary{cursor:pointer;color:#174c7d;font-weight:bold}footer{padding:30px 0}.ctl{font-size:16px;gap:10px}.ctl output{min-width:155px;font-variant-numeric:tabular-nums}@media(max-width:800px){body{font-size:16px}h2{font-size:21px}.ctl{gap:5px;position:static!important}.ctl,button,select{font-size:14px}section{scroll-margin-top:0}.ctl output{min-width:125px}table{font-size:14px}}</style>
+<main><header><a class="return" href="index.html#page-22">← 返回 DVB-S2 汇报</a><span>第 5.6 节　·　成形与调制</span></header>
+<section class="intro"><h1>从四个符号到一段射频波形</h1>
+<p>调制符号决定传什么，采样时钟决定何时计算，成形滤波器决定每个时刻的幅度。沿着一个采样点，可以看到这三者如何配合。</p>
+<div class="path"><a href="#source">01–02　符号与插零</a><a href="#pulses">03–05　脉冲与移位</a><a href="#sum">06　逐点叠加</a><a href="#analog">07–09　重建与调制</a></div>
+<div class="box"><b>数学模型</b>　给定理想波形 x(t)，在 t = nΔt 处取值，得到 x[n]。<br><b>数字发送机</b>　从符号直接算出 x[n]，经数模转换和重建滤波后形成模拟波形。发送端无需先产生模拟波形再采样。</div></section>
+<div class="ctl" style="position:sticky;top:0;background:#f3f8fc;border-bottom:1px solid #bed0df;z-index:1;padding:12px 3%">
+<label>每符号采样点数 <select id="sps"><option>4</option><option selected>8</option><option>16</option></select></label>
+<label>滚降系数 <select id="roll"><option>0.20</option><option>0.25</option><option>0.35</option></select></label>
+<button onclick="at.stepDown();draw()">−</button><input aria-label="采样时刻" id="at" type="range" min="1" max="1.875" step=".125" value="1.25"><button onclick="at.stepUp();draw()">+</button>
+<output id="read"></output><button onclick="sps.value=8;at.value=1.25;roll.value='0.20';sync()">复位</button></div>
+<section id="source"><h2>01　一个符号给出一对坐标</h2>
+<p>以四个 QPSK（四相移键控）符号为例。每个符号 aₖ = Iₖ + jQₖ，实部送入 I 路，虚部送入 Q 路。为突出成形过程，这里直接从待成形的符号开始。</p>
+<table><thead><tr><th>符号序号 k</th><th>0</th><th>1</th><th>2</th><th>3</th></tr></thead><tbody><tr><th>Iₖ</th><td>+0.707</td><td>+0.707</td><td>−0.707</td><td>−0.707</td></tr><tr><th>Qₖ</th><td>+0.707</td><td>−0.707</td><td>−0.707</td><td>+0.707</td></tr></tbody></table>
+<p class="muted">实际计算使用 ±1/√2。符号率 Rₛ = 30 MBaud，相邻符号间隔 Tₛ = 1/Rₛ ≈ 33.333 ns。</p>
+<h2>02　上采样给滤波器安排计算时刻</h2>
+<p>每符号采样点数记为 L。在两个符号之间插入 L − 1 个零，让相邻符号在数字序列中相隔 L 个位置。下表从第二个符号开始，最后一列为下一周期的起点。</p>
+<div class="formula" id="rate"></div><div class="scroll"><table id="zeros"></table></div>
+<p>插入的零是滤波器的输入。即使某个位置的输入为零，其他位置的符号仍会通过滤波器影响这个时刻的输出。增加采样点数不增加每个符号携带的信息。</p></section>
+<section id="pulses"><h2>03　从脉冲形状得到滤波器系数</h2>
+<p>根升余弦（RRC）脉冲 g(t) 控制信号频谱。按采样间隔 Δt 在脉冲上取值，便得到数字滤波器系数 h[m] = g(mΔt)。下图的圆点是系数，中心位置对应 m = 0。</p>
+<svg id="taps" viewBox="0 0 1120 228" role="img" aria-label="根升余弦脉冲和离散系数"></svg>
+<h2>04　乘以符号值，决定脉冲的大小和方向</h2>
+<p>以 I 路为例。第 0 个符号贡献 +0.707g(t)，第 2 个符号为负，所以对应的脉冲上下翻转。两路共用同一套滤波器系数。</p>
+<h2>05　按符号序号移动脉冲</h2>
+<p>第 k 个符号的脉冲中心位于 kTₛ，在数字序列中平移 kL 个位置。下图每种颜色代表一个符号。比较第二行的各条曲线，再看第三行的叠加结果。绿色窗口标出了下方要放大的一个周期。</p>
+<div class="formula">第 k 个符号在第 n 个采样时刻的贡献　aₖ × h[n − kL]</div></section>
+<svg id="whole" viewBox="0 0 1200 968" xmlns="http://www.w3.org/2000/svg"></svg>
+<section id="sum"><h2>06　把同一时刻的贡献逐项相加</h2>
+<p>用顶部的 − / + 移动一格，观察下表。每行从滤波器中取出一个系数，分别乘 Iₖ 和 Qₖ。最后两列各自求和，就是一个复数样值的实部与虚部。</p>
+<div class="formula">I[n] = Σ Iₖ h[n − kL]　　　 Q[n] = Σ Qₖ h[n − kL]</div>
+<div class="scroll"><table id="math"></table></div><p id="result" class="box"></p>
+<p class="muted">本例仅保留四个输入符号，其他符号取零。采用以脉冲中心为零时刻的理想表达式。硬件会截取有限长度的系数并引入群时延，因此表中的负下标不要求预知未来。各项分别取三位小数。</p>
+<h3>放大绿色区间，沿虚线对照同一个采样点</h3><p>第②、③行分别放大上图底部的 I、Q 两路。第④行预览第 09 步的调制结果在同一组时刻的数值。</p></section>
+<svg id="zoom" viewBox="0 0 1200 824" xmlns="http://www.w3.org/2000/svg"></svg>
+<section id="analog"><h2>07　数模转换把数值变为电压</h2>
+<p>下面采用先重建模拟基带、再进行正交调制的发送机结构。理想零阶保持型 DAC（数模转换器）输出当前采样值对应的电压，直到下一个采样时刻再更新。阶梯宽度正好等于 Δt。</p>
+<h2>08　重建滤波恢复连续波形</h2>
+<p>模拟低通滤波器抑制频谱镜像，配合保持响应补偿，可逼近理想基带波形。图中灰色线表示零阶保持电压，蓝色和橙色线分别表示 I、Q 两路理想重建目标。纵轴使用归一化幅度，未模拟量化噪声与硬件延迟。</p>
+<svg id="dac" viewBox="0 0 1120 402" role="img" aria-label="两路阶梯电压与连续基带参考波形"></svg>
+<div class="box"><b>试一试</b>　将每符号采样点数从 4 切到 16。相同时间内阶梯变密，目标曲线保持不变。再改变滚降系数，观察脉冲形状与样值的变化。</div>
+<h2>09　正交调制把两路基带信号合为一路</h2>
+<p>按 DVB-S2 §5.6 的载波约定，I 路乘正弦，Q 路乘余弦。两路结果在同一时刻相加，得到实值波形。示例使用 27 MHz 演示载波，便于观察，并非卫星实际发射频率。</p>
+<div class="formula">s(t) = I(t) sin(2πf₀t) + Q(t) cos(2πf₀t)</div>
+<svg id="mod" viewBox="0 0 1120 560" role="img" aria-label="两路调制波形及合成波形"></svg>
+<div id="rfResult" class="box"></div>
+<p>也可以在数字域先计算 s[n]，再用满足带宽要求的 DAC 输出。两种结构的数模转换位置不同。</p>
+<details><summary>接收端为什么还要做匹配滤波？</summary><p>发送端单独使用 RRC，符号中心处的样值通常与输入符号不完全相同。理想信道下，收发两端的 RRC 级联形成升余弦响应。补偿增益和延迟、完成定时同步后，在正确的符号时刻抽样，其他符号的贡献在理想情况下为零。</p></details>
+<details><summary>采样、上采样和符号抽样有何区别？</summary><p>数学采样是在指定时刻计算函数值。上采样通过插零提高离散序列的采样率，后续滤波生成插值。接收端 ADC（模数转换器）对模拟电压采样和量化。符号抽样则从匹配滤波后的波形中提取判决所需的符号值。</p></details>
+<footer><a class="return" href="index.html#page-22">← 返回 DVB-S2 汇报</a><a href="#source">回到符号与插零 ↑</a></footer></section></main>
+<script>
+const svg=document.querySelector('#whole'),at=document.querySelector('input'),roll=document.querySelector('#roll'),sps=document.querySelector('#sps');
+const seq=[[1,1,-1,-1],[1,-1,-1,1]].map(a=>a.map(x=>x/Math.sqrt(2)));
+function pulse(x,a){
+ if(Math.abs(x)<1e-8)return 1+a*(4/Math.PI-1);
+ if(Math.abs(4*a*Math.abs(x)-1)<1e-8)return a/Math.sqrt(2)*((1+2/Math.PI)*Math.sin(Math.PI/(4*a))+(1-2/Math.PI)*Math.cos(Math.PI/(4*a)));
+ return (Math.sin(Math.PI*x*(1-a))+4*a*x*Math.cos(Math.PI*x*(1+a)))/(Math.PI*x*(1-(4*a*x)**2))
+}
+const fmt=x=>(Math.abs(x)<.0005?0:x).toFixed(3).replace('-','−');
+function draw(){
+const L=+sps.value,a=+roll.value,t=+at.value,colors=['#115ca4','#ba4a13'],shades=['#245baf','#008678','#ab5c0a','#8856b0'];
+let g='<rect width="1200" height="968" fill="white"/>';
+const text=(x,y,s,z=18,c='#153450',w=400,p='start')=>g+='<text x="'+x+'" y="'+y+'" font-size="'+z+'" style="fill:'+c+'" font-weight="'+w+'" text-anchor="'+p+'">'+s+'</text>';
+const line=(x,y,u,v,c='#dbe4ed',w=1,d='')=>g+='<line x1="'+x+'" x2="'+u+'" y1="'+y+'" y2="'+v+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+d+'"/>';
+const dot=(x,y,c,r=6)=>g+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="white" stroke-width="1.6"/>';
+text(42,49,'从离散符号到连续复基带信号',31,'#12345a',700);
+text(42,85,'4 个 QPSK 符号   ·   根升余弦（RRC）成形   ·   α = '+roll.value+'   ·   横轴为归一化时间 t / Tₛ',19);
+line(42,106,1158,106,'#b9cfe2');
+text(42,193,'① 离散符号',21,'#14375e',700);text(42,226,'每隔 Tₛ 取一对值',16);text(42,256,'幅度 ±1/√2',17);
+text(42,409,'② 单个脉冲',21,'#14375e',700);text(42,441,'平移到 kTₛ',17);text(42,469,'再乘以符号值',17);
+text(42,638,'③ 逐点相加',21,'#14375e',700);text(42,671,'同一时刻',17);text(42,699,'四个纵坐标求和',17);
+for(let j=0;j<2;j++){
+const x0=238+j*494,X=u=>x0+(u+1)*83.7,c=colors[j],channel='IQ'[j],vals=seq[j],parts=u=>vals.map((b,k)=>b*pulse(u-k,a)),sum=u=>parts(u).reduce((p,q)=>p+q,0);
+text(x0+209,134,channel+' 路   ·   '+(j?'虚部  Qₖ':'实部  Iₖ'),23,c,700,'middle');
+for(let row=0;row<3;row++){
+ const y=[224,443,667][row],scale=[64,78,65][row],Y=v=>y-scale*v;
+ if(row===2){
+  g+='<rect x="'+X(1)+'" y="'+(y-82)+'" width="83.7" height="164" fill="#d9f5eb"/>';
+  text(X(1.5),574,'下图放大区',16,'#006557',600,'middle')
+ }
+ for(let k=-1;k<=4;k++){line(X(k),y-82,X(k),y+82);text(X(k),y+101,k,16,'#506880',400,'middle')}
+ for(let m=-1;m<=1;m++){line(X(-1),Y(m),X(4),Y(m),m?'#e4ebf2':'#90a8c0',m?1:1.6);text(x0-12,Y(m)+6,m,15,'#506880',400,'end')}
+ if(!row){vals.forEach((b,k)=>{line(X(k),y,X(k),Y(b),c,3);dot(X(k),Y(b),c,7);text(X(k),Y(b)+(b>0?-10:22),fmt(b),16,c,600,'middle')});continue}
+ line(X(t),y-84,X(t),y+82,'#546a7e',1.8,'5 5');
+ function plot(fn,color,width){let d='';for(let l=0;l<=700;l++){const u=l/140-1;d+=(l?'L':'M')+X(u).toFixed(2)+' '+Y(fn(u)).toFixed(2)}g+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"/>'}
+ if(row===1){vals.forEach((b,k)=>plot(u=>b*pulse(u-k,a),shades[k],2.8));parts(t).forEach((b,k)=>dot(X(t),Y(b),shades[k],5))}
+ else{plot(sum,c,3);for(let n=-L;n<=4*L;n++)dot(X(n/L),Y(sum(n/L)),c,L===16?2.3:4);dot(X(t),Y(sum(t)),c,7)}
+}
+text(x0+209,803,channel+'(t) = Σ '+channel+'ₖ g(t − kTₛ)',22,c,600,'middle');
+const b=parts(t);b.forEach((n,k)=>{text(x0+34+93*k,921,fmt(k?Math.abs(n):n),19,shades[k],600,'middle');if(k<3)text(x0+80+93*k,921,b[k+1]<0?'−':'+',16,'#58718a',400,'middle')});
+text(x0+358,921,'= '+fmt(sum(t)),19,c,700)
+}
+for(let k=0;k<4;k++){let x=331+k*160;line(x,343,x+27,343,shades[k],4);text(x+36,349,'k = '+k,17,shades[k],600)}
+line(42,831,1158,831,'#b9cfe2');
+text(42,869,'虚线处的叠加结果     t = '+t.toFixed(2)+' Tₛ',21,'#13395b',700);
+text(42,919,'各符号的贡献',18);text(1155,867,'对应下图 n = '+Math.round(t*L)+' 的 I、Q 样值　·　各项分别取三位小数',16,'#526a84',400,'end');
+svg.innerHTML=g;
+const n=Math.round(t*L),x=m=>238+878*(m/L-1),cx=x(n);
+document.querySelector('#read').textContent='n = '+n+'　t/Tₛ = '+t;
+const val=(j,u)=>seq[j].reduce((s,v,k)=>s+v*pulse(u-k,a),0);
+const rf=u=>val(0,u)*Math.sin(1.8*Math.PI*u)+val(1,u)*Math.cos(1.8*Math.PI*u);
+g='<rect width="1200" height="824" fill="white"/>';
+text(44,49,'一个符号周期内的 '+L+' 个采样时刻',31,'#12345a',700);
+text(1150,48,'第 ②、③ 行对应上图底部的绿色区间 Tₛ ≤ t < 2Tₛ',19,'#006557',600,'end');
+text(44,90,'符号率 30 MBaud　·　采样率 '+30*L+' MSa/s　·　相邻采样间隔 '+(1000/(30*L)).toFixed(3)+' ns　·　圆点为样值，细线为连续波形',19);
+text(44,147,'采样序号 n',19,'#274866',600);
+for(let m=L;m<=2*L;m++){
+ const X=x(m);line(X,163,X,653,m===n?'#19766a':'#dce6ef',m===n?2:1,m===n?'6 4':'');
+ text(X,147,m,20,m===n?'#006456':'#48637e',m===n?700:400,'middle')
+}
+text(1116,117,'下一周期',15,'#53677d',400,'middle');
+const labels=['① 插零后的 I 路','② 成形后的 I 路','③ 成形后的 Q 路','④ 正交调制后'];
+const colors2=['#657c98',...colors,'#006557'];
+for(let j=0;j<4;j++){
+ const y=[206,321,456,593][j],c=colors2[j];
+ const fn=u=>j===0?(Number.isInteger(u)?seq[0][u]:0):j===3?rf(u):val(j-1,u);
+ line(238,y,1116,y,'#9eb1c3',1.6);
+ text(44,y-8,labels[j],19,c,700);text(44,y+24,['I↑','I','Q','s'][j]+'['+n+'] = '+fmt(fn(t)),18,c);
+ if(j){let d='';for(let i=0;i<=500;i++){const u=1+i/500;d+=(i?'L':'M')+x(u*L)+' '+(y-46*fn(u))}
+ g+='<path d="'+d+'" stroke="'+c+'" stroke-width="2.6" fill="none"/>'}
+ for(let m=L;m<=2*L;m++){
+ const X=x(m),Y=y-46*fn(m/L);
+ line(X,y,X,Y,c,1.6);
+ if(m===n)dot(X,Y,'#a3e5d7',12);
+ dot(X,Y,m===2*L?'#c6d1de':c,m===n?7:5.7)
+ }
+}
+text(238,684,'Tₛ',19,'#415675',600,'middle');text(1116,684,'2Tₛ',19,'#415675',600,'middle');
+line(40,707,1160,707,'#c6d7e7');
+text(44,745,'选中第 '+n+' 号采样点　·　t = '+t+' Tₛ = '+(t*1000/30).toFixed(3)+' ns',21,'#153450',700);
+text(44,785,'调制示例采用 27 MHz 载波。绿色虚线连接同一时刻的插零值、基带采样值和调制后的采样值。',18);
+document.querySelector('#zoom').innerHTML=g;
+const el=id=>document.getElementById(id);
+el('rate').textContent='L = '+L+'　　 Fₛ = L Rₛ = '+(30*L)+' MHz　　 Δt = Tₛ / L ≈ '+(1000/30/L).toFixed(3)+' ns';
+const row=(title,values,sel=-1)=>'<tr><th>'+title+'</th>'+values.map((v,i)=>'<td class="'+(i===sel?'pick':'')+'">'+v+'</td>').join('')+'</tr>';
+const ns=Array.from({length:L+1},(_,i)=>L+i);
+el('zeros').innerHTML=row('n',ns,n-L)+row('I↑[n]',ns.map(m=>m%L?0:fmt(seq[0][m/L])),n-L)+row('Q↑[n]',ns.map(m=>m%L?0:fmt(seq[1][m/L])),n-L);
+el('math').innerHTML='<thead><tr><th>k</th><th>n − kL</th><th>系数 h</th><th>Iₖ</th><th>Qₖ</th><th>I 路贡献</th><th>Q 路贡献</th></tr></thead>'+seq[0].map((b,k)=>{
+ const h=pulse(t-k,a);return row(k,[n-k*L,...[h,b,seq[1][k],b*h,seq[1][k]*h].map(fmt)])
+}).join('')+'<tr class="pick"><th colspan="5">n = '+n+'　两路分别求和</th><td>'+fmt(val(0,t))+'</td><td>'+fmt(val(1,t))+'</td></tr>';
+el('result').textContent='t = '+t+' Tₛ　·　n = '+n+'　·　I 路插零序列在这里为 '+fmt(n%L?0:seq[0][n/L])+'，经过成形后，I['+n+'] = '+fmt(val(0,t))+'，Q['+n+'] = '+fmt(val(1,t))+'。';
+const wave=(fn,X,Y,start,end,c,width)=>{
+ let d='';for(let i=0;i<=800;i++){const u=start+(end-start)*i/800;d+=(i?'L':'M')+X(u).toFixed(2)+' '+Y(fn(u)).toFixed(2)}
+ g+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+width+'"/>'
+};
+g='';
+const tx=u=>560+165*u,ty=v=>132-99*v;
+line(65,132,1055,132,'#98afc2');for(let i=-3;i<=3;i++){text(tx(i),199,i*L,17,'#415675',400,'middle');line(tx(i),25,tx(i),172)}
+text(1092,199,'m',18);text(28,34,'h[m]',18);
+wave(u=>pulse(u,a),tx,ty,-3,3,'#1864aa',2.7);
+for(let m=-3*L;m<=3*L;m++){
+ const X=tx(m/L),Y=ty(pulse(m/L,a));line(X,132,X,Y,'#73a3cd');dot(X,Y,'#165a9c',4.5)
+}
+for(let k=0;k<4;k++)dot(tx(t-k),ty(pulse(t-k,a)),shades[k],7);
+el('taps').innerHTML=g;
+const X=u=>199+218*u;
+for(const id of ['dac','mod']){
+ g='';const hold=id==='dac',count=hold?2:3;
+ for(let j=0;j<count;j++){
+ const y=93+j*171,Y=v=>y-58*v,c=[...colors,'#006557'][j];
+ const fn=hold?u=>val(j,u):[u=>val(0,u)*Math.sin(1.8*Math.PI*u),u=>val(1,u)*Math.cos(1.8*Math.PI*u),rf][j];
+ text(18,y-8,(hold?['I 路','Q 路']:['I × 正弦','Q × 余弦','合成 s(t)'])[j],21,c,700);text(18,y+23,fmt(fn(t)),19,c);
+ for(let k=0;k<=4;k++){line(X(k),y-78,X(k),y+78);if(j===count-1)text(X(k),y+107,k,17,'#415675',400,'middle')}
+ line(X(0),y,X(4),y,'#a1b6c9');line(X(t),y-78,X(t),y+78,'#526d7c',1.6,'4 4');
+ if(hold)for(let m=0;m<4*L;m++){
+ const a0=m/L,a1=(m+1)/L;
+ line(X(a0),Y(fn(a0)),X(a1),Y(fn(a0)),'#899fb2',2.1);
+ line(X(a1),Y(fn(a0)),X(a1),Y(fn(a1)),'#899fb2',2.1);
+ dot(X(a0),Y(fn(a0)),c,4.7)
+ }
+ wave(fn,X,Y,0,4,c,3.2);dot(X(t),Y(fn(t)),c,7)
+ }
+ text(17,hold?371:542,'时间 t / Tₛ',17);el(id).innerHTML=g
+}
+el('rfResult').textContent='在 t = '+t+' Tₛ 时，I 路贡献 '+fmt(val(0,t)*Math.sin(1.8*Math.PI*t))+'，Q 路贡献 '+fmt(val(1,t)*Math.cos(1.8*Math.PI*t))+'，合成幅度 s(t) = '+fmt(rf(t))+'。';
+
+}
+function sync(){const u=+at.value,L=+sps.value;at.step=1/L;at.max=2-1/L;at.value=Math.round(u*L)/L;draw()}
+const originPage=new URLSearchParams(location.search).get('from');
+for(const link of document.querySelectorAll('.return')){
+ const p=['22','23'].includes(originPage)?originPage:'22';
+ link.href=(location.protocol==='file:'?'https://hxxbcy-mcc.github.io/dvb-s2-physical-layer/':'index.html')+'#page-'+p;
+ link.textContent=originPage==='home'?'← 返回汇报首页':'← 返回汇报第 '+p+' 页';
+ if(originPage==='home')link.href=link.href.split('#')[0]
+}
+sps.onchange=sync;at.oninput=roll.onchange=draw;sync()
+</script></html>
