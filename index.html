@@ -1,0 +1,471 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DVB-S2 ｜ 从输入流到卫星波形</title>
+<style>
+:root{--ink:#132943;--blue:#154e91;--muted:#475f77;--line:#cddae7;--pale:#edf4fc;--teal:#006e68}
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;height:100vh;background:#e5ebf1;color:var(--ink);font-family:"Microsoft YaHei",sans-serif}
+#deck{width:min(100vw,177.77778vh);aspect-ratio:16/9;container-type:inline-size;background:white;position:relative;overflow:hidden}
+header,footer,.row{display:flex;align-items:center;gap:.8cqw}
+header,footer{height:5.45cqw;margin:0 4cqw;border-bottom:1px solid var(--line);font:1.14cqw Arial,sans-serif;color:var(--muted)}
+header strong{font:bold 1.64cqw Georgia;color:var(--blue);border-right:1px solid var(--line);padding-right:1cqw}
+footer{border-top:1px solid var(--line);border-bottom:0;position:absolute;inset:auto 0 0}
+#progress{position:absolute;bottom:0;left:0;height:.28cqw;background:var(--blue)}
+button,select{color:var(--ink);background:white;border:1px solid #bccddd;padding:.58cqw 1cqw;border-radius:.35cqw;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--blue);background:var(--pale)}
+button.primary,button.on{background:var(--blue);color:white;border-color:var(--blue)}
+.spacer{flex:1}main{padding:2.1cqw 4cqw}
+h1,h2,h3,p{margin:0}h1,h2{letter-spacing:.01em;font-family:"SimSun","Songti SC",serif}h1{font-size:3.85cqw;margin-bottom:.48cqw}h2{font-size:3cqw}
+small,.meta{color:var(--muted);font-size:1.25cqw;line-height:1.6}
+em{color:var(--blue);font-style:normal;font-weight:600}
+.map{display:grid;grid-template-columns:repeat(4,1fr);gap:2.3cqw 2.65cqw;margin:2.25cqw 0}
+.map button{position:relative;height:12.5cqw;text-align:left;padding:1.3cqw;border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:0;background:linear-gradient(#f3f7fc,white)}
+.map button:hover{border-color:var(--blue);background:#eaf3ff}
+.map h3{font-size:1.86cqw;margin:.72cqw 0 .4cqw}
+.map button:after{content:'→';position:absolute;right:-2.3cqw;top:40%;font-size:1.9cqw;color:var(--blue)}
+.map button:nth-child(4):after{content:'↓';top:98%;right:47%}
+.map button:nth-child(n+5):after{content:'←';right:auto;left:-2.28cqw}
+.map button:last-child:after{display:none}
+.map button:nth-child(5){grid-area:2/4}.map button:nth-child(6){grid-area:2/3}.map button:nth-child(7){grid-area:2/2}.map button:nth-child(8){grid-area:2/1;border-top-color:var(--teal)}
+.map b{font:600 1.3cqw Georgia;color:var(--blue)}.map small{display:block;font-size:1.16cqw}
+.map span{float:right;color:var(--muted);font-size:1.1cqw}
+.tabs{display:flex;gap:.2cqw;margin-bottom:1.9cqw;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;font-size:1.23cqw;padding:.6cqw 0;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted)}
+.tabs .on{background:white;color:var(--blue);border-color:var(--blue);font-weight:bold}
+.content{display:grid;grid-template-columns:44% 53%;gap:3%;align-items:center;height:31.2cqw}
+p{font-size:1.59cqw;line-height:1.65;color:#1a3046;margin-bottom:1.25cqw}
+.formula{font:1.58cqw/1.55 "Cambria Math","Microsoft YaHei";color:#0c417c;border-left:.25cqw solid var(--blue);padding:.66cqw 1cqw;background:var(--pale)}
+sub{font-size:70%;line-height:0}
+figure{margin:0;border:1px solid var(--line);min-height:24.5cqw;padding:1.15cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.12cqw;font-size:1.37cqw;text-align:center}
+figure img{max-width:45.5cqw;max-height:22cqw;object-fit:contain}
+figure button{font-size:1.25cqw}
+.diagram{width:100%;text-align:left;line-height:1.5}
+.label{font-weight:bold;color:var(--blue);margin-bottom:.65cqw}
+.label small{float:right;font-weight:400}
+.strip,.headerBits,.bitRanges{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;text-align:center;align-items:stretch}
+.strip span,.headerBits div{background:#e7f1fc;padding:1cqw .1cqw;border:1px solid #91b2d5;font-weight:600}
+.strip span+span,.headerBits div+div{border-left:0}
+.strip .plain{background:#f3f5f8;color:#465a71}
+.strip .check,.headerBits div:last-child{color:#005d53;background:#daf3eb}
+.strip.codeword{grid-template-columns:3fr 2fr}
+.operation,.note,.annotation{font-size:1.22cqw;color:var(--muted);line-height:1.55}
+.operation{margin:1.05cqw 0;text-align:center;color:var(--blue)}
+.note{margin-top:1cqw}
+.math{font:1.63cqw "Cambria Math","Microsoft YaHei";text-align:center;padding:.65cqw .1cqw;background:#f3f6f9}
+.math span{color:#006356}
+.headerBits,.bitRanges{grid-template-columns:2fr 2fr 2fr 1fr 2fr 1fr;font:1.14cqw/1.55 Arial,sans-serif}
+.headerBits div{padding:.55cqw 0}
+.headerBits span{display:block;font-size:1.35cqw}
+.bitRanges{margin:.32cqw 0;color:#435972}
+.bracket{width:90%;border-top:2px solid var(--blue);text-align:center;padding-top:.35cqw;color:var(--blue);font-size:1.24cqw}
+.key{display:grid;grid-template-columns:1fr 1fr;gap:.35cqw;margin-top:.8cqw;border-top:1px solid var(--line);padding-top:.75cqw;font-size:1.27cqw}
+.key b{display:inline-block;width:6.5cqw;color:var(--blue);font-family:Arial}
+table{border-collapse:collapse;width:100%;font:1.4cqw/1.55 "Microsoft YaHei";font-variant-numeric:tabular-nums}
+td{border-bottom:1px solid var(--line);padding:.54cqw;text-align:right}td:first-child{text-align:left}
+tr:last-child td{border:0}table.data tr:first-child,table.results tr:last-child{background:var(--pale);color:var(--blue);font-weight:bold}
+canvas{width:43cqw;height:15cqw}
+dialog{width:min(95vw,1080px);height:95vh;border:0;background:white;color:var(--ink);padding:0}
+dialog::backdrop{background:#102540b0}nav{display:flex;gap:8px;padding:10px;position:sticky;top:0;background:var(--pale);align-items:center;left:0}
+nav button,nav select{font-size:15px;padding:7px}
+#paper{display:block;width:100%;cursor:zoom-in}#paper.zoom{width:155%;cursor:zoom-out}
+#choices button{text-align:left;font-size:16px;padding:12px}
+#detail{width:94vw;height:auto;text-align:center}
+#detail img{display:block;max-width:100%;width:100%;height:80vh;object-fit:contain}
+
+.path,.steps{width:100%}
+.path>div{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:.42cqw;position:relative;color:var(--blue)}
+.path>div+div{margin-top:1.32cqw}
+.path>div:not(:last-child):after{content:'↓';position:absolute;top:100%;right:14%;line-height:1.3cqw}
+.path>div:nth-child(even):after{left:14%;right:auto}
+.path button{font-weight:600;background:#eff5fc;padding:.44cqw .1cqw}
+.path button:hover{background:#d6e9fd}
+.steps{display:grid;gap:.85cqw}
+.steps b{color:var(--blue)}
+.steps>div{padding:.75cqw .3cqw;background:#eff5fa;line-height:1.55}
+.steps code{display:block;color:#005e59;font:600 1.51cqw Consolas,monospace;letter-spacing:.05em}
+.legend{font-size:1.2cqw;font-weight:600}
+.legend+canvas{height:17.35cqw}
+#modePick{font-size:1.24cqw}
+
+.map{margin-top:3.3cqw;row-gap:2.6cqw}.map button{height:14.1cqw}
+.tabs{margin:0}.sections{display:flex;gap:.65cqw;margin:.67cqw 0 1cqw}.sections button{font-size:1.05cqw;padding:.28cqw .75cqw}
+main{padding-top:1.15cqw}main:has(.map){padding-top:3cqw}
+h2{font-size:2.6cqw}.content{height:30.4cqw}p{font-size:1.46cqw;line-height:1.55;margin-bottom:1cqw}
+.overview{display:grid;grid-template-columns:28% 70%;gap:2%;align-items:center;height:31cqw}
+.overview figure{border:0;padding:0}.overview img{max-width:64cqw;max-height:30cqw;cursor:zoom-in}
+.overview article{font-size:1.29cqw;line-height:1.45}.overview p{font-size:1.33cqw;margin:.9cqw 0}
+.overview .row{margin-bottom:.8cqw}.overview b{color:var(--blue);font-family:Georgia}
+#choices{align-items:start}#choices button{display:block;width:100%;padding:6px;border:none}
+#choices section{padding:10px}#choices h3{font-size:20px;color:var(--blue)}#choices h4{background:#eff5fc;padding:6px;margin:8px 0 0}
+#words td{font-size:16px;text-align:left;padding:9px}#words td:first-child{font-weight:bold;color:var(--blue)}
+#lexicon nav,#topicsDialog nav{z-index:1}
+</style>
+<div id="deck"><header><strong>DVB-S2</strong>ETSI EN 302 307-1　V1.4.1　/　2014-11<div class="spacer"></div><button onclick="go(-1)">首页</button><button onclick="go(1)">系统框图</button><button onclick="lexicon.showModal()">缩写表</button><button onclick="topicsDialog.showModal()">章节目录</button><button id="source">协议原文</button><button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">全屏</button></header><main></main><footer></footer><div id="progress"></div></div>
+<dialog id="detail"><nav><span id="caption"></span><div class="spacer"></div><button onclick="detail.close();paperAt(page)">查看整页</button><button onclick="detail.close()">关闭 ×</button></nav><img id="large" alt="协议插图"></dialog><dialog id="lexicon"><nav>缩写与字段释义<div class="spacer"></div><button onclick="lexicon.close()">关闭 ×</button></nav><div id="words"></div></dialog><dialog id="topicsDialog"><nav>章节目录<div class="spacer"></div><button onclick="topicsDialog.close()">关闭 ×</button></nav><div id="choices" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px"></div></dialog><dialog id="reader"><nav><button onclick="paperAt(page-1)">上一页</button><select aria-label="原文页码" id="number"></select><button onclick="paperAt(page+1)">下一页</button><button onclick="paper.classList.toggle('zoom')">缩放</button><div class="spacer"></div><button onclick="reader.close()">关闭 ×</button></nav><img id="paper" alt="ETSI 协议原文"></dialog>
+<script>
+const pages=Array.from({length:80},(_,i)=>'page-'+(i+1)+'.webp');
+const slides=`系统架构|1–4|16|DVB-S2 业务分类与馈电上行|DVB-S2（Second Generation Digital Video Broadcasting via Satellite，第二代卫星数字视频广播系统）规定了从数字输入流到卫星传输波形的处理过程。|馈电上行指信关站到卫星的传输路径。承载电视节目时属于广播业务，承载双向宽带接入的前向数据时属于交互业务。|本例采用单路 TS（Transport Stream，传输流）广播，属于 Broadcast services。|13
+系统架构|4.2|15|DVB-S2 系统功能框图||||overview
+系统架构|4.2|15|从系统框图到发送链路|模式适配与流适配生成 BBFRAME（Baseband Frame，基带帧）。FEC（Forward Error Correction，前向纠错）编码输出 FECFRAME（Forward Error Correction Frame，前向纠错帧）。|星座映射得到复符号序列。插入帧头和可选导频并加扰，生成 PLFRAME（Physical Layer Frame，物理层帧），再经成形与调制输出射频信号。|单路 TS 广播旁路输入流同步与空包删除。|path
+系统架构|4.3 · D|58|编码调制模式与反馈机制|CCM（Constant Coding and Modulation，恒定编码调制）使用固定配置。VCM（Variable Coding and Modulation，可变编码调制）按业务分配保护等级。|ACM（Adaptive Coding and Modulation，自适应编码调制）利用终端反馈的接收质量调整每帧的调制方式和编码码率。|接收质量反馈 → 参数选择 → 调制器执行|loop
+模式适配|5.1.1|17|输入流格式与多流标识|MPEG（Moving Picture Experts Group，动态图像专家组）传输包为 188 字节。GS（Generic Stream，通用流）可采用定长分组或连续比特流。|SIS（Single Input Stream，单输入流）与 MIS（Multiple Input Stream，多输入流）描述输入数量。多流时，ISI（Input Stream Identifier，输入流标识符）标识当前帧的来源。|未扩展的 TS 包长为 188 × 8 = 1 504 bit|inputs
+模式适配|5.1.2–3 · D|60|输入流同步与空包删除|ISSY（Input Stream Synchronizer，输入流同步器）附加 ISCR（Input Stream Clock Reference，输入流时钟参考），供接收端恢复时序。|ACM 传输 TS 时启用 NPD（Null-Packet Deletion，空包删除）。DNP（Deleted Null Packets，已删除空包计数）记录相邻有效包之间删除的空包数量。|单路 TS 广播示例关闭 ISSY 和 NPD。|npd
+模式适配|5.1.4|18|用户包校验与同步字节替换|CRC（Cyclic Redundancy Check，循环冗余校验）采用 8 位余数。第 k 包除同步字节外的内容参与计算，结果替换下一包的同步字节。|连续 GS 直接通过。对于 MPEG-TS，BBHEADER（Baseband Header，基带帧头）的 SYNC（Sync-byte，同步字节）字段携带原同步值 0x47。|g(x) = x⁸ + x⁷ + x⁶ + x⁴ + x² + 1|crc
+模式适配|5.1.5 · 5.1.6|19|多流合并与用户包跨帧切片|合并与切片模块从选中的输入缓存取数据。每个数据域只取自一个输入流，包尾可延续到下一帧。|若本帧数据域起点对齐包头，32 128 bit 容纳 21 个完整包和下一包的 544 bit。下帧首个包起点距数据域起点 960 bit。|32 128 = 21 × 1 504 + 544|19,27,111,211,208
+模式适配|5.1.6|20|基带帧头的字段布局|MATYPE（Mode Adaptation Type，模式适配类型）、UPL（User Packet Length，用户包长度）和 DFL（Data Field Length，数据域长度）各占 16 bit。|SYNCD（Sync Distance，同步距离）表示数据域起点到首个包起点的比特数。对分组流，65 535 表示本数据域内没有包起点。|帧头 CRC-8 覆盖前 72 bit，总长 80 bit。|header
+流适配|5.2.1|21|基带帧长度与填充规则|基带帧头和数据域拼接后，剩余位置填零。单 TS 广播按表 4 使用满数据域，允许跨帧切包，填充长度为零。|正常帧、码率 1/2 时，外码输入长度为 32 208 bit，扣除 80 bit 帧头后可承载 32 128 bit 数据。|填充位数 = Kbch − 80 − DFL|21,43,134,193,174
+流适配|5.2.2|21|基带加扰序列与处理范围|每帧重载 15 级寄存器，初态为 100101010000000。伪随机序列与从最高位开始的整帧比特逐位异或。|接收端用对齐的同一序列再次异或即可恢复。处理范围包括帧头、数据域和填充。|1 + x¹⁴ + x¹⁵　　(b ⊕ c) ⊕ c = b|22,29,24,208,88
+纠错编码|5.3|22|外码与内码的级联结构|BCH（Bose–Chaudhuri–Hocquenghem，博斯–乔杜里–霍昆格姆码）外码追加 192 bit。LDPC（Low Density Parity Check，低密度奇偶校验码）内码再追加 32 400 bit。|上述参数适用于正常帧 1/2。短帧需查表 5b，标识 1/2 对应的实际内码码率为 7 200 / 16 200 = 4/9。|32 208 → 32 400 → 64 800 bit|22,34,151,207,212
+纠错编码|5.3.1|23|BCH 系统编码与校验位生成|正常帧、码率 1/2 时，BCH 外码将 32 208 bit 基带帧编码为 32 400 bit 码字，设计纠错能力为每个码字 12 bit。|编码器保留原信息位，在末尾附加 192 个校验位。在 GF(2)（Galois Field of Order 2，二元有限域）上，用生成多项式 g(x) 除左移 192 位的消息多项式，所得余数即为校验多项式。|校验多项式　p(x) = x¹⁹² m(x) mod g(x)|bch
+纠错编码|5.3.2 · B/C|24|LDPC 校验位地址生成与累加|每组 360 个信息位共用一行基地址。正常帧 1/2 的步长 q = 90，校验位数为 32 400。k 从 0 开始编号，k = 360 时切换到第二行。|信息位先异或到对应位置，全部写完后按顺序累加，pᵢ ← pᵢ ⊕ pᵢ₋₁。附录 B、C 分别提供正常帧和短帧地址。|a = [x + 90 (k mod 360)] mod 32 400|addr
+纠错编码|5.3.3|26|比特交织矩阵与读写顺序|QPSK（Quaternary Phase Shift Keying，四相移键控）旁路交织。8PSK（8-ary Phase Shift Keying，八相移键控）使用 3 列。|APSK（Amplitude Phase Shift Keying，幅相移键控）的 16 点和 32 点模式分别使用 4 列和 5 列。按列写、按行读，8PSK 3/5 将首位排在第三位读出。|正常帧 8PSK　64 800 ÷ 3 = 21 600 行|26,41,105,194,211
+星座映射|5.4.1–2|28|QPSK 与 8PSK 星座映射|QPSK 每个点携带 2 个编码比特，8PSK 携带 3 个。两者的星座点位于单位圆，按图 9、10 的标号映射。|同一正常帧分别得到 32 400 和 21 600 个数据符号。星座标号规定了每组比特对应的相位。|数据符号数 = nLDPC / log₂ M|psk
+星座映射|5.4.3–4|29|APSK 星座半径与能量归一化|16APSK（16-ary Amplitude and Phase Shift Keying，16 点幅相移键控）分为 4 + 12 点。32APSK（32-ary Amplitude and Phase Shift Keying，32 点幅相移键控）分为 4 + 12 + 16 点。|选平均能量归一化时，按每环点数加权。标准也允许把最外环半径设为 1。|16APSK　R₁² + 3R₂² = 4|apsk
+物理层成帧|5.5 · 5.5.1|31|物理层帧结构与虚拟帧插入|XFECFRAME（Complex symbols of an FECFRAME，前向纠错帧映射后的复符号序列）分为 S 个时隙。PLHEADER（Physical Layer Header，物理层帧头）占一个时隙。|需要维持连续发送且没有可发数据帧时，可插入虚拟帧。虚拟帧包含帧头和 36 个未调制载波时隙，再执行物理层加扰。|QPSK 正常帧　S = 32 400 ÷ 90 = 360|31,18,25,219,114
+物理层成帧|5.5.2|32|物理层信令编码|SOF（Start of Frame，帧起始序列）占 26 个符号。PLS（Physical Layer Signalling，物理层信令）包含 MODCOD（Modulation and Coding，调制编码组合）和 TYPE（Frame Type，帧类型字段）。|前 6 位编码为 32 位，末位控制配对，再施加掩码。帧头采用 π/2-BPSK（Binary Phase Shift Keying，二相移键控）。|配对规则　(yᵢ, yᵢ ⊕ b₇)　　b₇ 为导频位|pls
+物理层成帧|5.5.3|33|导频插入规则与帧长计算|每 16 个数据时隙之后插入 36 个导频符号。若导频位置与下一帧 SOF 重合，则省略该导频块。|32APSK 正常帧恰有 144 个时隙，实际插入 8 块。正常帧 QPSK 的 360 个时隙对应 22 块，共 792 个符号。|导频块数 = ⌊(S − 1) / 16⌋|pilot
+物理层成帧|5.5.4|34|Gold 序列与物理层加扰|两个 18 级序列按相对移位 n 异或。取索引相差 131 072 的两位生成四值旋转。广播默认 n = 0。|每帧从帧头结束处重新开始，数据和导频都参与。每个符号乘一个单位模系数，符号率和标称带宽保持不变。|c = exp(jπR/2)　　(sc)c* = s|gold
+成形与调制|5.6 · A|35|根升余弦成形与信号带宽|RRC（Root Raised Cosine，根升余弦）滤波器的平坦段截止于 (1−α)Rs/2，过渡带结束于 (1+α)Rs/2。Rs 为符号率。|采用匹配接收滤波器时，收发级联得到升余弦响应。实际发射谱模板见附录 A。|射频理论总带宽 B = (1 + α) Rs|rrc
+成形与调制|5.6|35|正交调制与射频合成|I/Q（In-phase and Quadrature，同相与正交分量）按原文载波约定分别乘正弦和余弦载波，相加后生成 RF（Radio Frequency，射频）信号。|两路载波正交，接收端可用相干解调恢复两路分量。右图仅示意一个固定 I、Q 组合。|s(t) = I(t) sin(2πf₀t) + Q(t) cos(2πf₀t)|iq
+性能与应用|6|36|准无误码性能与接收门限|AWGN（Additive White Gaussian Noise，加性白高斯噪声）信道下，假设理想同步、无相位噪声、50 次定点译码迭代。准无误码目标为纠错后 PER（Packet Error Rate，包错误率）达到 10⁻⁷。|表中效率按正常帧、无导频、单位符号率给出。短帧另计约 0.2～0.3 dB 劣化。门限需结合实际链路损伤使用。|Eb/N₀ [dB] = Es/N₀ [dB] − 10 log₁₀ ηsym|perf
+性能与应用|A–F · I|58|协议附录与可选接口|A 给出输出频谱模板，B、C 提供 LDPC 地址。D 定义 ACM 命令、输入同步、空包删除、切片和质量反馈。|E 涉及新闻采集及节目传送中的信号识别。F 给出向后兼容模式。I 支持独立信令线路或带内信令。|规范性附录 A～F、I、M　·　资料性附录 G、H、J|appendix
+性能与应用|G · H · J–M|77|宽带转发器时间切片传输|附录 M 的可选模式按帧安排切片。TSN（Time Slice Number，时间切片号）在专用帧头中标识所属切片，接收机据此选择目标帧。|附录 G 补充接收机实现方法，H 给出应用及信道模型，J 为参考书目，K、L 预留。|按时间选择帧，降低后续处理吞吐量需求|77,20,130,215,175
+性能与应用|5–6 · H|36|36 MHz 信道的有效传输速率|单 TS 广播、CCM、正常帧、QPSK 1/2，满数据域。每帧 32 128 个有效 TS 比特。符号率取 30 MBaud，滚降系数 α = 0.20。|导频增加帧长，降低单位时间内的有效数据量。每符号有效比特数除以 1 + α，可得到按理论射频带宽计算的频谱效率。|R = DFL × Rs / NPL　　ηHz = R / B|calc`.split('\n').map(line=>line.split('|'));
+const modules=[...new Set(slides.map(s=>s[0]))];
+const topics=['业务边界 · CCM / VCM / ACM','输入同步 · CRC · 切片与帧头','填充 · 基带加扰','BCH · LDPC · 比特交织','QPSK 至 32APSK','信令 · 导频 · Gold 序列','RRC 滤波 · I/Q 上变频','门限 · 附录 · 速率核算'];
+const chapters=[['系统与业务',0,3],['基带适配',4,10],['编码与波形',11,22],['性能与应用',23,26]];
+const subgroups=[0,1,3,4,7,9,11,14,15,17,20,21,23,24,26];
+const groups=['应用范围','系统框图与发送链路','工作模式','输入与同步','切片与帧头','填充与加扰','级联纠错','比特交织','星座映射','帧结构与信令','物理层加扰','成形与调制','接收门限','附录与时间切片','速率核算'];
+const terms=`DVB-S2|Second Generation Digital Video Broadcasting via Satellite|第二代卫星数字视频广播系统
+ETSI|European Telecommunications Standards Institute|欧洲电信标准协会
+EN|European Norm|欧洲标准
+DSNG|Digital Satellite News Gathering|数字卫星新闻采集
+TS|Transport Stream|传输流
+CCM|Constant Coding and Modulation|恒定编码调制
+VCM|Variable Coding and Modulation|可变编码调制
+ACM|Adaptive Coding and Modulation|自适应编码调制
+MPEG|Moving Picture Experts Group|动态图像专家组
+GS|Generic Stream|通用流
+SIS|Single Input Stream|单输入流
+MIS|Multiple Input Stream|多输入流
+ISI|Input Stream Identifier|输入流标识符
+ISSY|Input Stream Synchronizer|输入流同步器
+ISCR|Input Stream Clock Reference|输入流时钟参考
+NPD|Null-Packet Deletion|空包删除
+DNP|Deleted Null Packets|已删除空包计数
+CRC|Cyclic Redundancy Check|循环冗余校验
+BB|Baseband|基带
+BBHEADER|Baseband Header|基带帧头
+BBFRAME|Baseband Frame|基带帧
+MATYPE|Mode Adaptation Type|模式适配类型
+UPL|User Packet Length|用户包长度
+DFL|Data Field Length|数据域长度
+SYNC|Sync-byte|同步字节
+SYNCD|Sync Distance|同步距离
+BCH|Bose–Chaudhuri–Hocquenghem|博斯–乔杜里–霍昆格姆码
+LDPC|Low Density Parity Check|低密度奇偶校验码
+FEC|Forward Error Correction|前向纠错
+FECFRAME|Forward Error Correction Frame|前向纠错帧
+GF|Galois Field|伽罗瓦域
+QPSK|Quaternary Phase Shift Keying|四相移键控
+8PSK|8-ary Phase Shift Keying|八相移键控
+APSK|Amplitude Phase Shift Keying|幅相移键控
+16APSK|16-ary Amplitude and Phase Shift Keying|16 点幅相移键控
+32APSK|32-ary Amplitude and Phase Shift Keying|32 点幅相移键控
+BPSK|Binary Phase Shift Keying|二相移键控
+XFECFRAME|Complex symbols of an FECFRAME|前向纠错帧映射后的复符号序列
+PL|Physical Layer|物理层
+PLHEADER|Physical Layer Header|物理层帧头
+PLFRAME|Physical Layer Frame|物理层帧
+PLS|Physical Layer Signalling|物理层信令
+SOF|Start of Frame|帧起始序列
+MODCOD|Modulation and Coding|调制编码组合
+TYPE|Frame Type|帧类型字段
+RRC|Root Raised Cosine|根升余弦
+I/Q|In-phase and Quadrature|同相与正交分量
+RF|Radio Frequency|射频
+AWGN|Additive White Gaussian Noise|加性白高斯噪声
+PER|Packet Error Rate|包错误率
+TSN|Time Slice Number|时间切片号
+BC|Backwards-Compatible|向后兼容
+LP|Low Priority|低优先级`.split('\n').map(line=>line.split('|'));
+function chapterNav(i){
+ const chapter=chapters.findIndex(([,a,b])=>a<=i&&b>=i);
+ const current=subgroups.findLastIndex(n=>n<=i);
+ const [,start,end]=chapters[chapter];
+ return '<div class="tabs">'+chapters.map(([name,a],j)=>button('第'+'一二三四'[j]+'章　'+name,'go('+a+')',chapter===j?'on':'')).join('')+'</div><div class="sections">'+subgroups.map((n,j)=>n>=start&&n<=end?button(groups[j],'go('+n+')',j===current?'on':''):'').join('')+'</div>'
+}
+const main=document.querySelector('main'),foot=document.querySelector('footer');
+let pos=-1,page=15;
+const settings=new Map();
+function typeset(s){
+ return s.replace(/\b(Kbch|nLDPC|Rs|Es|Eb|ηsym|ηHz|NPL)\b|ηsym|ηHz/g,
+   term=>term[0]+'<sub>'+term.slice(1)+'</sub>');
+}
+number.innerHTML=pages.map((_,i)=>'<option value="'+(i+1)+'">原文第 '+(i+1)+' 页</option>').join('');
+number.onchange=()=>paperAt(+number.value);
+paper.onclick=()=>paper.classList.toggle('zoom');
+function paperAt(n){
+ page=Math.min(80,Math.max(1,n)); number.value=page;
+ paper.src=pages[page-1];paper.className='';
+ if(!reader.open) reader.showModal();
+ reader.scrollTo(0,0);
+}
+function button(title,action,style=''){return '<button class="'+style+'" onclick="'+action+'">'+title+'</button>'}
+function jump(i){go(slides.findIndex(s=>s[0]===modules[i]))}
+function go(i){
+ pos=i>=slides.length||i<0?-1:i;
+ const home=pos===-1;
+ progress.style.width=(pos+1)/slides.length*100+'%';
+ const [group,section,p,title,a,b,formula,kind]=slides[pos]||[];
+ const extraPages={0:[16],2:[62],4:[59,61],6:[20,21],7:[19,21],9:[22],10:[23],11:[22,24],12:[25,43,51],17:[33],18:[31],19:[33,35],20:[37],22:[68],24:[66,68,78],25:[21,22,31]};
+ source.textContent=home?'协议图 1':'原文 p.'+p;
+ source.onclick=()=>paperAt(home?15:+p);
+ if(home){
+ main.innerHTML='<h1>DVB-S2 系统架构与物理层技术</h1><div class="map">'+modules.map((name,j)=>button('<b>'+['§ 1–4','§ 5.1','§ 5.2','§ 5.3','§ 5.4','§ 5.5','§ 5.6','§ 6 · A–M'][j]+'</b><h3>'+name+'</h3><small>'+topics[j]+'</small>','jump('+j+')')).join('')+'</div>';
+ foot.innerHTML='<div class="spacer"></div>'+button('参数速算','go(slides.length-1)')+button('开始讲解　→','go(0)','primary');
+ return;
+ }
+ main.innerHTML=chapterNav(pos)+'<h2>'+title+'</h2><div class="content"><article><p>'+typeset(a)+'</p><p>'+typeset(b)+'</p><div class="formula">'+typeset(formula)+'</div></article><figure></figure></div>';
+ foot.innerHTML='<em>§ '+section+'</em>　/　'+group+'　·　'+(pos+1)+' / '+slides.length+'<div class="spacer"></div>'+(pos===0?[9,13,21]:extraPages[pos-1]||[]).map(n=>button('p.'+n,'paperAt('+n+')')).join('')+'<div class="spacer"></div>'+button('←　上一页','go(pos-1)')+button(pos===slides.length-1?'返回首页':'下一页　→','go(pos+1)','primary');
+ draw(kind,settings.get(kind)??(kind==="perf"?3:0));
+}
+function grid(rows){const header=['表 13 节选','表 B.4 首行节选','模式','业务类型','分类维度'].includes(rows[0][0]); return '<table class="'+(header?'data':'results')+'">'+rows.map(line=>'<tr>'+line.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>'}
+function teachingFigure(kind){
+ const diagrams={
+  '13':grid([['业务类型','表 1 英文名称'],['广播业务','Broadcast services'],['交互业务','Interactive services'],['数字卫星新闻采集','DSNG (Digital Satellite News Gathering)'],['专业业务','Professional services']])+'<div class="note">发送端将节目或数据装入基带帧，信道编码添加纠错冗余。编码比特经星座映射、物理层成帧与调制，形成送入卫星信道的射频波形。</div>',
+  loop:grid([['模式','参数选择依据'],['CCM','业务采用固定配置'],['VCM','各业务的保护等级'],['ACM','终端反馈的接收质量']])+
+    '<div class="annotation">ACM 控制路径</div><strong>终端测量 → 返向链路反馈 → 信关站调整</strong>',
+  inputs:grid([['分类维度','类型','结构特征'],['输入格式','TS','188 字节传输包'],['输入格式','分组 GS','固定长度用户包'],['输入格式','连续 GS','连续比特流'],['流数量','SIS / MIS','单路 / 多路']]),
+  npd:`<div class="diagram">
+   <div class="label">删除前 · 输入 TS 包序列</div>
+   <div class="strip"><span>有效包 A</span><span class="plain">空包</span><span class="plain">空包</span><span>有效包 B</span></div>
+   <div class="operation">↓　删除两个空包，在下一有效包后附加计数</div>
+   <div class="strip" style="grid-template-columns:2fr 2fr 1fr"><span>有效包 A</span><span>有效包 B</span><span class="check">DNP = 2</span></div>
+   <div class="note">接收端在 A 与 B 之间恢复两个空包。图中仅标出 B 的计数，计数字段已放大。</div>
+  </div>`,
+  crc:`<div class="diagram">
+   <div class="label">输入 · 连续两个 TS 包</div>
+   <div class="strip"><span class="plain">0x47</span><span>第 k 包内容</span><span class="plain">0x47</span><span>第 k+1 包内容</span></div>
+   <div class="operation">↓　第 k 包的 187 字节内容参与 CRC-8 计算</div>
+   <div class="strip"><span class="check">CRC<sub>k−1</sub></span><span>第 k 包内容</span><span class="check">CRC<sub>k</sub></span><span>第 k+1 包内容</span></div>
+   <div class="note">每个同步字节由前一包的校验值替换。图中字段宽度仅作示意。</div>
+  </div>`,
+  header:`<div class="diagram">
+   <div class="label">BBHEADER　共 10 字节 <small>发送顺序 →</small></div>
+   <div class="headerBits">${['MATYPE','UPL','DFL','SYNC','SYNCD','CRC-8'].map((name,i)=>
+     '<div><b>'+name+'</b><span>'+['16','16','16','8','16','8'][i]+'</span></div>').join('')}</div>
+   <div class="bitRanges">${['0–15','16–31','32–47','48–55','56–71','72–79'].map(range=>'<span>'+range+'</span>').join('')}</div>
+   <div class="bracket">CRC-8 计算范围 · 第 0 至 71 位</div>
+   <div class="note">图中数字为字段长度（bit），下方位号从 0 开始。</div>
+   <div class="key"><div><b>MATYPE</b> 模式与输入流</div><div><b>SYNC</b> 同步字节</div><div><b>UPL</b> 用户包长度</div><div><b>SYNCD</b> 首包起点偏移</div><div><b>DFL</b> 数据域长度</div><div><b>CRC-8</b> 帧头校验值</div></div>
+  </div>`,
+  bch:`<div class="diagram">
+   <div class="label">输入 · 加扰后的 BBFRAME</div>
+   <div class="strip"><span>原始信息位　32 208 bit</span></div>
+   <div class="operation">↓　求余时，在信息位末尾临时补 192 个零</div>
+   <div class="math">x¹⁹² m(x)　mod　g(x)　<span>=　p(x)</span></div>
+   <div class="operation">↓　将余数按 192 位表示，附加在原信息位之后</div>
+   <div class="strip codeword"><span>原始信息位　32 208 bit</span><span class="check">校验位　192 bit</span></div>
+   <div class="note">输出 · 32 400 bit BCH 码字送入 LDPC 编码器。校验段已放大。</div>
+  </div>`
+ };
+ return diagrams[kind];
+}
+function crop(spec){
+ const [n,x,y,r,b]=spec.split(',').map(Number);
+ const target=document.createElement('img');
+ document.querySelector('figure').appendChild(target);
+ const img=new Image();
+ img.onload=()=>{
+ const factor=img.width/238,canvas=document.createElement('canvas');
+ canvas.width=(r-x)*factor;canvas.height=(b-y)*factor;
+ canvas.getContext('2d').drawImage(img,-x*factor,-y*factor);
+ target.title='点击放大插图';target.style.cursor='zoom-in';target.onclick=()=>{
+ page=n;
+ large.src=target.src;
+ caption.textContent=slides[pos][3]+'　·　原文第 '+n+' 页';
+ detail.showModal()
+ };target.src=canvas.toDataURL();target.alt='原文第 '+n+' 页插图';
+ };
+ img.src=pages[n-1];
+}
+const performanceRows=[["QPSK","1/4",0.490243,-2.35],["QPSK","1/3",0.656448,-1.24],["QPSK","2/5",0.789412,-0.3],["QPSK","1/2",0.988858,1],["QPSK","3/5",1.188304,2.23],["QPSK","2/3",1.322253,3.1],["QPSK","3/4",1.487473,4.03],["QPSK","4/5",1.587196,4.68],["QPSK","5/6",1.654663,5.18],["QPSK","8/9",1.766451,6.2],["QPSK","9/10",1.788612,6.42],["8PSK","3/5",1.779991,5.5],["8PSK","2/3",1.980636,6.62],["8PSK","3/4",2.228124,7.91],["8PSK","5/6",2.478562,9.35],["8PSK","8/9",2.646012,10.69],["8PSK","9/10",2.679207,10.98],["16APSK","2/3",2.637201,8.97],["16APSK","3/4",2.966728,10.21],["16APSK","4/5",3.165623,11.03],["16APSK","5/6",3.300184,11.61],["16APSK","8/9",3.523143,12.89],["16APSK","9/10",3.567342,13.13],["32APSK","3/4",3.703295,12.73],["32APSK","4/5",3.951571,13.64],["32APSK","5/6",4.11954,14.28],["32APSK","8/9",4.397854,15.69],["32APSK","9/10",4.453027,16.05]];
+function signalPath(){
+ const stages=[
+  [3,'输入接口',4,'同步与空包删除',5,'CRC-8'],
+  [6,'缓存与切片',7,'BBHEADER',8,'填充'],
+  [9,'BB 加扰',11,'BCH 外码',12,'LDPC 内码'],
+  [13,'比特交织',14,'星座映射',16,'时隙划分'],
+  [17,'帧头与信令',18,'导频插入',19,'PL 加扰'],
+  [20,'基带成形',21,'正交调制',null,'射频输出']
+ ];
+ return '<div class="path">'+stages.map((s,i)=>{
+  let cells=[];
+  for(let j=0;j<s.length;j+=2)cells.push(s[j]===null?'<strong>射频输出</strong>':button(s[j+1],'go('+(s[j]+1)+')'));
+  if(i%2)cells.reverse();
+  return '<div>'+cells.join(i%2?'←':'→')+'</div>';
+ }).join('')+'</div><small>发送链路 · 点击模块查看原理　'+button('接收门限 · 表 13','go(23)')+'</small>';
+}
+function addressExample(v,options){
+ const k=[0,1,359,360][v],offset=90*(k%360);
+ const base=k<360?[54,9318,14392,27561]:[55,7263,4635,2530];
+ const addresses=base.map(x=>(x+offset)%32400);
+ return options(['k = 0','k = 1','k = 359','k = 360'])+
+  '<div class="steps"><b>输入信息位 i<sub>'+k+'</sub>　→　表 B.4 第 '+(k<360?1:2)+' 行</b>'+
+  '<div>基地址 x（节选）<code>'+base.join('　')+'</code></div>'+
+  '<div>地址偏移 +'+offset+'，对 32 400 取模 ↓<code>'+addresses.join('　')+'</code></div>'+
+  '<div>各地址异或写入　p[a] ← p[a] ⊕ i<sub>'+k+'</sub></div></div>'+
+  button('查阅完整地址表','paperAt(43)');
+}
+function plsExample(pilot,options){
+ // For MODCOD 00100 and a normal frame only row 3 of G is selected.
+ const coded='00001111'.repeat(4);
+ const paired=[...coded].map(bit=>bit+(Number(bit)^pilot)).join('');
+ const mask='0111000110011101100000111100100101010011010000100010110111111010';
+ const masked=[...paired].map((bit,i)=>bit^mask[i]).join('');
+ const display=bits=>bits.slice(0,16).match(/.{4}/g).join(' ');
+ return options(['关闭导频','开启导频'])+
+  '<div class="steps"><b>QPSK 1/2 · 正常帧　MODCOD 00100　TYPE 0'+pilot+'</b>'+
+  '<div>前 6 位 001000 × G → 32 bit<code>'+display(coded)+'</code></div>'+
+  '<div>逐位'+(pilot?'互补':'重复')+'配对 → 64 bit<code>'+display(paired)+'</code></div>'+
+  '<div>异或固定掩码 → 64 bit<code>'+display(masked)+'</code></div></div>'+
+  '<small>各行仅列前 16 位。帧头由 26 个 SOF 符号和 64 个 PLS 符号组成。</small>';
+}
+function goldExample(n,options){
+ // Generate only the two portions needed for this six-symbol example.
+ const x=new Uint8Array(131080),y=new Uint8Array(x.length);
+ x[0]=1;y.fill(1,0,18);
+ for(let i=0;i+18<x.length;i++){
+  x[i+18]=x[i+7]^x[i];
+  y[i+18]=y[i+10]^y[i+7]^y[i+5]^y[i];
+ }
+ const z=i=>x[i+n]^y[i];
+ const indices=[0,1,2,3,4,5];
+ const low=indices.map(z),high=indices.map(i=>z(i+131072));
+ const rotation=low.map((b,i)=>b+2*high[i]);
+ return options(['n = 0','n = 1'])+
+  '<small>帧头后的前 6 个符号　·　z(i) = x(i+n) ⊕ y(i)</small>'+
+  grid([['符号序号 i',...indices],['低位 z(i)',...low],['高位 z(i+131072)',...high],['R = 2 × 高位 + 低位',...rotation],['旋转系数',...rotation.map(r=>['1','j','−1','−j'][r])]])+
+  '<small>接收端乘共轭系数还原相位　·　'+button('序列发生器 · 图 15','paperAt(35)')+'</small>';
+}
+function performancePlot(fig,v){
+ const names=['QPSK','8PSK','16APSK','32APSK'];
+ const colors=['#145ca0','#ad4409','#006c5b','#71409d'];
+ const [mode,rate,eta,db]=performanceRows[v];
+ fig.innerHTML='<div class="legend">'+names.map((m,i)=>'<span style="color:'+colors[i]+'">● '+m+'</span>').join('　')+'</div>'+
+ '<canvas width="1040" height="420" aria-label="表 13 理想门限与每符号有效比特数"></canvas>'+
+ '<div><select id="modePick" aria-label="调制与码率">'+performanceRows.map(([m,r],i)=>'<option value="'+i+'">'+m+' '+r+'</option>').join('')+'</select>　<b>'+eta.toFixed(6)+' bit/符号　'+db.toFixed(2)+' dB</b></div>';
+ const pick=fig.querySelector('select');
+ pick.value=v;
+ pick.onchange=()=>{draw('perf',+pick.value);document.getElementById('modePick').focus()};
+ const canvas=fig.querySelector('canvas'),ctx=canvas.getContext('2d');
+ const X=eta=>95+eta*190,Y=db=>310-db*14;
+ ctx.font='26px Arial';ctx.fillStyle='#18395a';ctx.strokeStyle='#ccdbea';
+ ctx.fillText('理想 Eₛ/N₀ (dB)',12,30);
+ for(let db=-2;db<=16;db+=3){
+  ctx.fillText(db,30,Y(db)+8);ctx.strokeRect(95,Y(db),900,0);
+ }
+ for(let i=0;i<=9;i++){
+  ctx.fillText(i/2,X(i/2)-10,376);ctx.strokeRect(X(i/2),52,0,295);
+ }
+ ctx.fillText('每符号有效比特数 (bit/符号)',350,413);
+ performanceRows.forEach(([m,r,e,d],i)=>{
+  ctx.fillStyle=colors[names.indexOf(m)];
+  ctx.beginPath();ctx.arc(X(e),Y(d),7,0,Math.PI*2);ctx.fill();
+ });
+ ctx.strokeStyle='#102c50';ctx.lineWidth=3;ctx.beginPath();ctx.arc(X(eta),Y(db),14,0,Math.PI*2);ctx.stroke();
+ canvas.style.cursor='crosshair';
+ canvas.onclick=e=>{
+  const x=e.offsetX*canvas.width/canvas.clientWidth,y=e.offsetY*canvas.height/canvas.clientHeight;
+  const dist=performanceRows.map(row=>Math.hypot(X(row[2])-x,Y(row[3])-y));
+  if(Math.min(...dist)<30)draw('perf',dist.indexOf(Math.min(...dist)));
+ };
+}
+
+function draw(kind,v){
+ settings.set(kind,v);
+ const fig=document.querySelector('figure');
+ const options=names=>'<div class="row">'+names.map((name,i)=>button(name,"draw('"+kind+"',"+i+")",v===i?'on':'')).join('')+'</div>';
+ if(kind==='path'){fig.innerHTML=signalPath();return}
+ if(kind==='addr'){fig.innerHTML=addressExample(v,options);return}
+ if(kind==='pls'){fig.innerHTML=plsExample(v,options);return}
+ if(kind==='gold'){fig.innerHTML=goldExample(v,options);return}
+ if(kind==='perf'){performancePlot(fig,v);return}
+ if(kind==='overview'){
+  main.querySelector('.content,.overview').className='overview';
+  main.querySelector('article').innerHTML='<b>Functional block diagram of the DVB-S2 System</b><p>上半部完成模式适配。下半部从左至右依次为流适配、前向纠错编码、星座映射、物理层成帧和调制。</p><p>虚线框表示单传输流广播无需启用的模块。下一页将图中的处理环节按信号方向展开。</p>'+options(['中文图 1','英文原图'])+button('查看发送链路','go(2)','primary');
+  fig.innerHTML='';
+  if(v)crop('15,20,25,218,141');
+  else{
+   const img=new Image();img.src='figure-cn.png';img.alt='图 1 中文 Visio 系统功能框图';
+   img.onclick=()=>{page=15;large.src=img.src;caption.textContent='图 1 · 中文系统功能框图';detail.showModal()};
+   fig.appendChild(img)
+  }
+  return
+ }
+ const diagram=teachingFigure(kind);
+ if(diagram){fig.innerHTML=diagram;return}
+ if(kind.includes(',')){fig.innerHTML='';crop(kind);return}
+ if(kind==='psk'||kind==='apsk'){
+ const isPsk=kind==='psk'; source.textContent='原文 p.'+(isPsk?28:29+v);source.onclick=()=>paperAt(isPsk?28:29+v);
+ fig.innerHTML=options(isPsk?['QPSK','8PSK']:['16APSK','32APSK']);
+ const legend=document.createElement('small');
+ legend.innerHTML=(isPsk?['单位圆 · 相位 45° + k × 90°','单位圆 · 相位 k × 45°']:['3/4 码率 · R₂/R₁ = 2.85（表 9）','3/4 码率 · R₂/R₁ = 2.84，R₃/R₁ = 5.27（表 10）'])[v];
+ fig.appendChild(legend);
+ crop((isPsk?['28,68,23,166,96','28,68,142,166,218']:['29,63,23,180,124','30,50,23,185,141'])[v]);
+ fig.querySelector('img').style.maxHeight='20cqw';
+ if(!isPsk)document.querySelector('.formula').textContent=v?'32APSK　R₁² + 3R₂² + 4R₃² = 8':'16APSK　R₁² + 3R₂² = 4';
+ return
+ }
+ if(kind==='pilot'){
+ const s=[360,240,180,144][v],n=Math.floor((s-1)/16);
+ fig.innerHTML=options(['QPSK','8PSK','16APSK','32APSK'])+grid([['正常帧时隙数',s],['导频块数',n],['导频符号数',36*n],['开启导频的总符号数',90*(s+1)+36*n]]);return
+ }
+ if(kind==='calc'){
+ const slots=64800/2/90;
+ const n=90*(1+slots)+36*v*Math.floor((slots-1)/16);
+ const r=(32208-80)*30/n;
+ fig.innerHTML=options(['关闭导频','开启导频'])+grid([['PLFRAME',n+' 个符号'],['帧时长',(n/30000).toFixed(4)+' ms'],['有效比特 / 符号',(32128/n).toFixed(6)],['按 36 MHz 计算',(r/36).toFixed(4)+' bit/s/Hz'],['TS 速率',r.toFixed(3)+' Mbit/s']])+'<small>开启导频后每帧增加 792 个符号，净速率下降 '+(100*792/33282).toFixed(2)+'%。</small>';return
+ }
+ if(kind==='appendix'){
+ fig.innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.65cqw">'+[37,39,51,58,64,65,66,68,72,74,75,76,77].map((p,i)=>button(String.fromCharCode(65+i)+'　p.'+p,'paperAt('+p+')')).join('')+'</div>';return
+ }
+ const rrc=kind==='rrc',alpha=[.2,.25,.35][v];
+ fig.innerHTML=(rrc?options(['α = 0.20','α = 0.25','α = 0.35']):'归一化幅度　·　I = 0.8，Q = 0.6　·　横轴 t / T₀（载波周期）')+'<canvas width="1000" height="350"></canvas><small>'+(rrc?'纵轴为归一化幅度　·　横轴 f / R<sub>s</sub>　·　30 MBaud 对应 '+(30*(1+alpha)).toFixed(1)+' MHz':'<em>蓝色 · I 路</em>　<span style="color:#b54708">橙色 · Q 路</span>　黑色 · 合成波形')+'</small>';
+ const ctx=fig.querySelector('canvas').getContext('2d');
+ function line(fn,color,width){
+ ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;
+ for(let x=0;x<=900;x++)ctx.lineTo(50+x,fn(x/900));
+ ctx.stroke()
+ }
+ ctx.fillStyle='#344c65';ctx.font='27px Arial';
+ for(let i=0;i<5;i++){
+ const x=50+i*225;
+ ctx.fillStyle='#dce5ef';ctx.fillRect(x,20,2,275);
+ ctx.fillStyle='#344c65';ctx.textAlign='center';ctx.fillText(rrc?String((i-2)*.4):i+'',x,330);
+ }
+ line(()=>rrc?290:155,'#778ea4',2);
+ if(rrc){
+ line(t=>{const u=(Math.abs(t-.5)*1.6-(1-alpha)/2)/alpha;return 290-250*Math.cos(Math.min(1,Math.max(0,u))*Math.PI/2)},'#155bab',6);
+ ctx.fillText('1',25,47);ctx.fillText('0',25,294)
+ }else{
+ ctx.fillText('+1',24,35);ctx.fillText('0',24,162);ctx.fillText('−1',24,291);
+ const I=t=>.8*Math.sin(8*Math.PI*t),Q=t=>.6*Math.cos(8*Math.PI*t);
+ line(t=>155-130*I(t),'#155bab',4);line(t=>155-130*Q(t),'#b54708',4);line(t=>155-130*(I(t)+Q(t)),'#152336',5)
+ }
+}
+document.addEventListener('keydown',event=>{
+ if(lexicon.open||reader.open||topicsDialog.open||detail.open)return;
+ if(event.target.tagName==='SELECT'&&!['ArrowLeft','ArrowRight','Home'].includes(event.key))return;
+ if(event.target.tagName==='SELECT')event.preventDefault();
+ if(event.key==='Home'||event.key==='Escape')go(-1);
+ if(event.key==='ArrowRight')go(pos+1);
+ if(event.key==='ArrowLeft')go(Math.max(-1,pos-1))
+});
+words.innerHTML=grid([...terms].sort((a,b)=>a[0].localeCompare(b[0])));
+choices.innerHTML=chapters.map(([name,a,b],c)=>'<section><h3>第'+'一二三四'[c]+'章　'+name+'</h3>'+slides.map((row,i)=>{
+ if(i<a||i>b)return '';
+ const j=subgroups.indexOf(i);
+ return (j<0?'':'<h4>'+groups[j]+'</h4>')+button(row[3],'topicsDialog.close();go('+i+')')
+}).join('')+'</section>').join('');
+go(-1)
+</script></html>
