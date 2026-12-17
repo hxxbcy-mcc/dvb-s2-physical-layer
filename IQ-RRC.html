@@ -47,6 +47,31 @@ output{font-weight:600;color:var(--blue)}#read{min-width:155px}#deltaText{min-wi
 @media(max-width:365px){.name{display:none}.bar label{font-size:12px}}
 .transfer{border-block:1px solid var(--line);padding:7px 10px;margin:5px 0 9px;text-align:center;background:#f4f8fc}#freq{min-width:82px}#probe{min-width:78px}.tools:has(#probe) .range{min-width:250px}
 @media(max-width:550px){.calc td,.calc th{font-size:12px;padding:4px 3px}#result .row:has([data-act="k0"]){display:grid;grid-template-columns:1fr 1fr;gap:5px}#result button[data-act^="k"]{padding:6px 2px;font-size:13px}}
+
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#tabs:empty,#timeline:empty{display:none}
+#tabs button{font-weight:600;font-size:15px;border-radius:4px;padding:6px 14px}
+#timeline{margin-bottom:15px}
+.ruler{display:grid;grid-template-columns:repeat(8,1fr);border-block:1px solid var(--line);padding:6px 0;gap:4px;background:#fcfdff}
+.ruler>div{display:flex;flex-direction:column;text-align:center;border-right:1px solid var(--line);font-size:14px;white-space:nowrap}
+.ruler small{font-size:13px}.ruler strong{color:var(--blue);font-size:14px}
+.ruler>div:nth-child(6) strong,.ruler>div:nth-child(7) strong{color:var(--teal)}
+.ruler>div:last-child{border:0}.track{font-size:13px;color:var(--muted);margin:4px 0}
+.clock{position:relative;display:flex;margin:0 6px;background:repeating-linear-gradient(to right,#91aeca 0 1px,transparent 1px var(--space)) bottom left / 100% 6px no-repeat}
+.clock button{width:25%;padding:3px 0;margin-bottom:7px;font-size:14px;border-radius:1px}
+.clock i{position:absolute;width:2px;height:9px;bottom:-3px;background:var(--teal);pointer-events:none;box-shadow:0 0 0 1px #fff}
+.clock i:before{content:'';position:absolute;top:-2px;left:-4px;border:5px solid transparent;border-top-color:var(--teal)}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);font-size:14px;color:var(--muted);margin-bottom:12px}.stages b{border-bottom:2px solid var(--line);padding:5px;text-align:center}.stages .now{color:var(--teal);background:#ebf8f5;border-color:var(--teal)}
+#frameNumber{width:55px}.choice{font-size:14px}
+@media(min-width:901px){.tools{position:sticky;top:67px;z-index:3}.ruler>div{display:grid;grid-template-columns:auto;line-height:1.5}}
+@media(min-width:901px) and (max-width:1050px){.tools{top:60px}}
+@media(max-width:900px){.ruler{grid-template-columns:repeat(4,1fr);row-gap:7px}.ruler small{font-size:12px}.ruler b,.ruler strong{font-size:13px}.ruler>div:nth-child(4){border:0}#tabs button{padding:4px 7px;font-size:14px}.clock button{font-size:12px}.stages b{font-size:13px;padding:4px 0}.stages{gap:3px}}
+@media(max-width:400px){.ruler b,.ruler strong{font-size:11px}.clock button{letter-spacing:-.4px}}
+
+.tools .range:has(#delta){min-width:265px}.tools .range:has(#noise){min-width:198px}.tools .range:has(#frames){min-width:235px}
+.tools .break{flex-basis:100%;height:0;margin-top:-9px}
+@media(min-width:901px){.tools{top:var(--header,69px)}.tools:has(#delta){gap:8px}.tools .break{margin-top:-8px}}
+@media(max-width:760px){.tools .range:has(#delta),.tools .range:has(#noise),.tools .range:has(#frames){min-width:0}.tools .break{display:none}.tools .range:has(#noise){flex:1;min-width:175px}.tools .range:has(#frames){flex:1;min-width:190px}.tools .range input{min-width:45px}.tools button{padding-inline:9px}}
 </style></head>
 <body>
 <header><div class="bar"><div class="row"><span class="brand">DVB-S2</span><span class="name">成形与调制虚拟实验室</span><a id="back">← 返回汇报</a></div>
@@ -55,7 +80,7 @@ output{font-weight:600;color:var(--blue)}#read{min-width:155px}#deltaText{min-wi
 <div class="wrap"><aside><nav aria-label="实验章节"></nav><div class="small side" id="status"></div></aside>
 <main><div class="line"><div class="kicker" id="stage"></div><div class="small">ETSI EN 302 307-1　·　V1.4.1</div></div>
 <h1></h1><p class="intro" id="intro"></p><div id="notice" role="status"></div>
-<div id="tools" class="tools"></div><div id="result"></div><div id="notes"></div><footer></footer></main></div>
+<div id="tabs"></div><div id="tools" class="tools"></div><div id="timeline"></div><div id="result"></div><div id="notes"></div><footer></footer></main></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),pi=Math.PI,C=['#1459a1','#b44b0b','#007367','#784299'],ink='#122e4d',grey='#526e89';
@@ -68,13 +93,13 @@ const lesson=[
 ['spectrum','时域与频域分析','基带以 0 MHz 为频率参考。正交调制把频谱搬到 27 MHz 演示载波附近。拖动基带频点，观察同一分量在上变频前后的位置。'],
 ['analog','DAC 与模拟重建','数字发送机直接计算样值。零阶保持型 DAC（数模转换器）把每个数值变成一段恒定电压，模拟重建滤波器再抑制采样产生的频谱镜像。'],
 ['modulation','正交调制','按 DVB-S2 第 5.6 节，成形后的 I(t) 乘正弦载波，Q(t) 乘余弦载波。两路在同一时刻相加，得到一路实值带通信号。'],
-['receive','接收端匹配滤波','假定载波同步理想，接收机已将信号还原为复基带。接收端再做一次 RRC 匹配滤波，补偿时延和增益后，每个符号只取一个判决样值。'],
+['receive','正交下变频与匹配滤波','假定载波同步理想，接收机已将信号还原为复基带。接收端再做一次 RRC 匹配滤波，补偿时延和增益后，每个符号只取一个判决样值。'],
 ['eye','眼图与码间干扰','将匹配滤波输出按两个符号周期截取，再把不同片段叠在同一时间轴上。眼睛张开处的上下两簇分别对应正、负电平。']
 ];
 const note=[
 ['实验范围与标准依据','星座标号按图 9，滚降系数与载波约定按第 5.6 节。为单独观察成形，直接用四个映射符号驱动滤波器，省略物理层帧头、导频与物理层加扰。实际成形器处理物理层成帧后的符号。符号率、演示载波、滤波器长度和接收机均为教学设置。'],
 ['采样与插值的关系','数学上可先写出连续波形 x(t)，再取 x[n] = x(nΔt)。数字实现直接从符号计算这些数值，后续由数模转换器输出电压。接收端模数转换器才对输入的模拟电压采样、量化。'],
-['插零序列与成形输出','输入序列记作 u[n]。当 p = kL 时，u[p] = aₖ，其余位置 u[p] = 0。经过滤波器，输出 x[n] = Σ u[p]h[n−p]。代入非零位置 p = kL 后，只需对符号序号 k 求和。'],
+['插零序列与成形输出','输入序列记作 u[p]。当 p = kL 时，u[p] = aₖ，其余位置 u[p] = 0。经过滤波器，输出 x[n] = Σ u[p]h[n−p]。代入非零位置 p = kL 后，只需对符号序号 k 求和。'],
 ['脉冲公式与滤波器延时','令 u = t/Tₛ，g(u) = [sin(πu(1−α)) + 4αu cos(πu(1+α))] / [πu(1−16α²u²)]。在 u = 0 和 ±1/(4α) 处取极限。本实验按 g(0) = 1 + α(4/π−1) 定标。数字滤波器保留 −6Tₛ 至 +6Tₛ 的系数，硬件把中心移到第 6L 个采样间隔处。图中均已补偿时延。'],
 ['从离散卷积到连续波形','离散样值 x[n] = Σ aₖ h[n−kL]，其中 h[m] = g(m/L)。连续参考曲线 x(t) = Σ aₖ g(t/Tₛ−k)。在图示时段内，各项均落在截取范围内。选择不同的 k，可单独追踪一次乘法。四符号以外输入取零，表中先计算再舍入。'],
 ['频谱的计算口径','设 ν = |f|/Rₛ，通带边缘为 (1−α)/2，截止点为 (1+α)/2。理想 RRC 幅度在两者之间为 cos[π(ν−(1−α)/2)/(2α)]。独立等概、零均值的长符号流经成形后，平均功率谱与滤波器幅度平方成正比。矩形脉冲对应 sinc²(ν)，旁瓣无限延伸。图中各谱按自身峰值归一化。'],
@@ -88,7 +113,7 @@ $('back').href=(location.protocol==='file:'?'https://hxxbcy-mcc.github.io/dvb-s2
 $('back').textContent=from==='home'?'← 返回汇报首页':'← 返回汇报第 '+page+' 页';
 let ch,L,a,n,bits,k,branch,offset,sigma,term,step,timer,mode,compare,span,probe;
 const seq=['00','01','11','10'],num=i=>String(i+1).padStart(2,'0'),fmt=(x,d=3)=>(Math.abs(x)<.5*10**-d?0:x).toFixed(d),bval=(b,j)=>(1-2*Number(b[j]))*Math.SQRT1_2,amp=(i,j=branch)=>bval(bits[i],j),lane=()=>branch?'Q':'I';
-function reset(){L=8;a=.2;n=10;bits=seq.slice();k=1;branch=0;offset=0;sigma=0;term=-1;step=8;mode=0;compare=false;probe=-7.5;span=0;$('sps').value=L;$('roll').value='0.20'}
+function reset(){sub={};phase=0;frame=0;useLong=false;L=8;a=.2;n=10;bits=seq.slice();k=1;branch=0;offset=0;sigma=0;term=-1;step=10;mode=0;compare=false;probe=-7.5;span=0;$('sps').value=L;$('roll').value='0.20'}
 function g(x,r=a){
  if(Math.abs(x)<1e-8)return 1+r*(4/pi-1);
  if(Math.abs(4*r*Math.abs(x)-1)<1e-8)return r/Math.sqrt(2)*((1+2/pi)*Math.sin(pi/(4*r))+(1-2/pi)*Math.cos(pi/(4*r)));
@@ -201,8 +226,7 @@ function pulse(){
  s+=path(arr(601,i=>{let u=lo+(hi-lo)*i/600;return [X(u),Y(g(u-k))]}),C[0],1.9);
  s+=line(xn,68,xn,90,C[2],1.8,'5 4')+line(xn,114,xn,291,C[2],1.8,'5 4')+dot(xn,Y(g(m/L)),C[2],6);
  if(m!==0)s+=line(xk,121,xn,121,C[2],1.5)+line(xk,117,xk,125,C[2])+line(xn,117,xn,125,C[2]);
- return '<div class="row">'+bits.map((b,i)=>btn('k='+i+'　比特 '+b,'k'+i,k===i)).join('')+'</div>'+
- svg(W,360,s,'上排为插零输入位置，下面为以第 '+p+' 号样点为中心的脉冲。第 '+n+' 号样点使用系数 h['+m+']')+
+ return svg(W,360,s,'上排为插零输入位置，下面为以第 '+p+' 号样点为中心的脉冲。第 '+n+' 号样点使用系数 h['+m+']')+
  caption('横轴依次为时间 t/Tₛ、样点编号 n、相对下标 m。绿色虚线标出当前 n。'+(span?'全长视图还显示四符号区间外的脉冲尾部。':'上排灰点为插入的零，彩色点只表示位置。'))+
  math('第 '+(k+1)+' 个符号的中心 p = '+k+' × '+L+' = '+p+'　·　m = n − p = '+n+' − '+p+' = <b>'+m+'</b><br>相对时间 '+m+'Δt = '+m/L+' Tₛ　→　h['+m+'] = g('+m/L+') = <b>'+fmt(g(m/L),5)+'</b>')+
  tip('相邻两个符号中心相距 <b>'+L+' 个采样间隔</b>，中间插入 '+(L-1)+' 个零。固定 n，切换 k，脉冲中心随符号移动，滤波器系数本身不变。'+(m<0?'当前样点在脉冲中心左侧，因此相对下标为负。':'')+' <a href="#sum">查看这项如何参与卷积 →</a>')+
@@ -299,16 +323,16 @@ function model(long){
   return {tx:i=>tx[i-start+m],rx:i=>out[i-start]}
  })
 }
-const decode=(v,w)=>(v<0?'1':'0')+(w<0?'1':'0');
+const hard=v=>Math.abs(v)<1e-12?'?':v<0?'1':'0',decode=(v,w)=>hard(v)+hard(w);
 function receive(){
- const sim=model(false),{tx,rx}=sim[branch],indices=ticks(-L,4*L),pos=k*L+offset;
+ const sim=model(useLong),{tx,rx}=sim[branch],indices=ticks(-L,4*L),pos=k*L+offset;
  const range=Math.max(1.5,...indices.flatMap(i=>[Math.abs(rx(i))+.08,Math.abs(tx(i))+.08]));
  const rows=bits.map((b,i)=>{let j=i*L+offset;return [i,b,fmt(amp(i)),fmt(tx(i*L)),fmt(rx(j)),decode(sim[0].rx(j),sim[1].rx(j))]});
  return legend([['发射端成形',C[0]],['匹配滤波后',C[2]],['目标符号',C[1]]])+
  plot(lane()+' 路幅度',[[indices.map(i=>[i/L,tx(i)]),C[0],1.7,'6 3'],[indices.map(i=>[i/L,rx(i)]),C[2]]],{lo:-1,hi:4,max:range,h:218,cursor:pos/L,marks:bits.flatMap((b,i)=>[[i,amp(i),C[1],6],[(i*L+offset)/L,rx(i*L+offset),C[2],3.8]])})+
  table(['k','输入比特',lane()+'ₖ','发射中心值','匹配抽样值','判决比特'],rows,k)+
  math('k = '+k+'　·　n = '+k+' × '+L+' + ('+offset+') = '+pos+'　·　'+lane()+' 路抽样误差 '+fmt(rx(pos)-amp(k),5))+
- tip('<b>先将定时偏差和噪声调为零。</b>　理想的收发 RRC 级联得到升余弦响应，其他符号在判决时刻的贡献为零。这里用有限长度滤波器，仍可能有微小残差。两路分别以零为门限判定比特。')
+ caption((useLong?'长序列与眼图共用同一组 96 个符号和噪声，表中显示前四个。':'四符号模式在区间外补零。切换至长序列可与第 10 章逐项核对。')+' 绝对值小于 10⁻¹² 时用 ? 标记临界位。')+tip('<b>先将定时偏差和噪声调为零。</b>　理想的收发 RRC 级联得到升余弦响应，其他符号在判决时刻的贡献为零。这里用有限长度滤波器，仍可能有微小残差。两路分别以零为门限判定比特。')
 }
 function eye(){
  const sim=model(true),idx=ticks(0,95),out=sim[branch].rx,tracks=idx.map(i=>ticks(-L,L).map(r=>[r/L,out(i*L+r)]));
@@ -317,56 +341,221 @@ function eye(){
  let s=line(15,149,283,149,grey)+line(149,15,149,283,grey)+txt(286,139,'I')+txt(161,15,'Q');
  for(let b of seq)s+='<circle cx="'+X(bval(b,0))+'" cy="'+Y(bval(b,1))+'" r="8" fill="none" stroke="'+C[1]+'" stroke-width="2"/>';
  s+=pts.map(([x,y])=>dot(X(x),Y(y),C[2],2.7)).join('');
- const errors=pts.slice(0,4).filter(([x,y],i)=>decode(x,y)!==bits[i]).length;
+ const decisions=pts.slice(0,4).map(([x,y])=>decode(x,y)),ambiguous=decisions.filter(b=>b.includes('?')).length,errors=decisions.filter((b,i)=>!b.includes('?')&&b!==bits[i]).length;
  const dist=Math.min(...pts.map(p=>Math.abs(p[branch])));
  return split(panel(lane()+' 路眼图 · 96 条轨迹',plot('归一化幅度',tracks.map(t=>[t,C[0],1.25,'',.22]),{half:true,box:true,lo:-1,hi:1,xt:[-1,-.5,0,.5,1],h:284,max:r,xlabel:'偏差 / Tₛ',cursor:offset/L,marks:pts.map(p=>[offset/L,p[branch],C[2],2])})+caption('竖线为判决时刻，中心 0 表示定时准确。')),
  panel('同一时刻的 I / Q 散点','<div style="width:min(100%,284px);margin:auto">'+svg(W,W,s,'匹配滤波后的判决星座图')+'</div>'+caption('橙圈为理想坐标，绿点为实际样值。')))+
- math('当前 '+lane()+' 路样值距零门限的最小距离 '+fmt(dist)+'　·　前四个符号中有 '+errors+' 个判决错误')+
- tip('先保持 σ = 0，把竖线从中心移向两侧，观察相邻符号引入的码间干扰。再把偏差归零、增大 σ，观察噪声让轨迹变粗、星座点散开。此处用长序列，边缘条件与第 09 章不同。')
+ math('当前 '+lane()+' 路样值距零门限的最小距离 '+fmt(dist)+'　·　前四个符号 '+decisions.join('　')+'　·　误判 '+errors+'，临界 '+ambiguous+'（?）')+
+ tip('先保持 σ = 0，把竖线从中心移向两侧，观察相邻符号引入的码间干扰。再把偏差归零、增大 σ，观察噪声让轨迹变粗、星座点散开。第 09 章选择长序列后，可核对相同噪声与定时条件下的前四个判决。')
 }
 
+
+// A shared reference cursor survives chapter changes. Receiver decisions use their own clock.
+const tabs={3:['系数与符号','因果实现与群时延'],4:['脉冲叠加','滑动卷积','因果实现与群时延'],8:['正交下变频','RRC 与 RC 级联','匹配抽样与判决'],9:['眼图形成','眼图与判决星座']};
+const routes={3:['pulses','delay'],4:['sum','slide','causal'],8:['receive','cascade','decision'],9:['eye','scatter']};
+function sectionURL(i,j=0){return '#'+(routes[i]?.[j]||lesson[i][0])}
+function footerLinks(){
+ const j=partNo(),next=tabs[ch]?.[j+1],prev=j?'<a href="'+sectionURL(ch,j-1)+'">← 上一节</a>':ch?link(ch-1,'← 上一章'):'<span class="small">共 10 章</span>';
+ const f=(ch+1)%10;
+ document.querySelector('footer').innerHTML=prev+'<a class="next" href="'+(next?sectionURL(ch,j+1):sectionURL(f))+'">'+(next||(!f?'回到星座映射':num(f)+'　'+lesson[f][1]))+'　→</a>'
+}
+const descriptions={
+ '3.1':'保持输入符号的位置不变，将滤波器整体延迟 6 个符号周期。观察同一个样值在两种时间坐标下的位置。',
+ '4.1':'固定输出位置 n，先翻转系数，再将中心移到 n。下方乘积依次累加，完成一个输出后窗口右移一格。',
+ '8.0':'接续第 08 章的实带通信号。假定载波同频同相，分别与正弦、余弦本振相乘，低通滤波保留原来的 I、Q 两路。',
+ '8.1':'跟踪单个单位脉冲。发射与接收各通过一次根升余弦滤波，理想级联形成升余弦（RC）响应。在整数倍符号周期处比较三条曲线。',
+ '9.0':'从匹配滤波后的波形中，每隔一个符号周期截取长为 2Tₛ 的片段。将每段中心移到同一个时间原点，再逐段叠加。'
+};
+descriptions['4.2']=descriptions['3.1'];
+let sub,phase,frame;
+const partNo=()=>sub[ch]||0,viewKey=()=>ch+'.'+partNo(),isSlide=()=>viewKey()==='4.1',isFold=()=>viewKey()==='9.0',isDelay=()=>['3.1','4.2'].includes(viewKey());
+function ruler(){
+ const j=partNo(),decision=ch===8&&j===2,ref=decision?k*L+offset:n,p=k*L;
+ if(ch===0||ch===5||ch===9||viewKey()==='8.1')return '';
+ const values=[['符号周期','Tₛ','33.333 ns'],['采样密度','L',L],['采样间隔','Δt',fmt(100/3/L)+' ns'],['选中符号','k',k],['输入位置','p = kL',p],['观察样点','n',ref],['相对下标','m = n−p',ref-p],['时刻','t = nΔt',fmt(ref*100/3/L)+' ns']];
+ return '<div class="ruler">'+values.map(([name,key,val])=>'<div><small>'+name+'</small><b>'+key+'</b><strong>'+val+'</strong></div>').join('')+'</div>'+
+ '<div class="track">'+(decision?'判决时刻 n = kL + 定时偏差，超出四符号区间时标记停在边界':'绿色标记为观察时刻 n，点击符号可切换参考中心 p')+'</div>'+
+ '<div class="clock" style="--space:'+(100/(4*L))+'%">'+bits.map((b,i)=>btn('k='+i+'　'+b,'ref'+i,i===k)).join('')+'<i style="left:'+Math.max(0,100*ref/(4*L))+'%"></i></div>'
+}
+function delay(){
+ const D=6*L,p=k*L,m=n-p,v=base(n/L),axis={lo:-6,hi:12,xt:[-6,-3,0,3,6,9,12],h:158,max:1.25,yt:[0,1],xlabel:'样点序号',xtLabel:x=>x*L};
+ const shape=(x,d)=>Math.abs(x-d)<=6?g(x-d):0;
+ const series=d=>ticks(-D,2*D).map(i=>[i/L,shape(i/L,d)]);
+ return legend([['中心对齐的数学系数',C[0]],['因果滤波器系数',C[1]],['对应系数',C[2]]])+
+ plot('① h[m]　中心 0',[[series(0),C[0]]],{...axis,cursor:m/L,marks:[[m/L,g(m/L),C[2],5]]})+
+ plot('② hᶜ[q]　中心 '+D,[[series(6),C[1]]],{...axis,cursor:(m+D)/L,marks:[[(m+D)/L,g(m/L),C[2],5]]})+
+ math('群时延 D = ('+(2*D+1)+' − 1) / 2 = <b>'+D+' 点 = 6Tₛ = 200 ns</b>　·　h['+m+'] = hᶜ['+(m+D)+'] ≈ '+fmt(g(m/L),5))+
+ table(['输出坐标','输出序号','输入 p','读取的系数',lane()+' 路输出'],[['补偿延时后',n,p,'h['+m+']',fmt(v,5)],['实际因果实现',n+D,p,'hᶜ['+(m+D)+']',fmt(causal(n+D),5)]],1)+
+ tip('在设备时钟第 <b>'+(n+D)+'</b> 号样点，所需的四个输入位置 0、'+L+'、'+2*L+'、'+3*L+' 都已经到达。此时 y['+(n+D)+'] = x['+n+']。负的相对下标只说明样点位于脉冲中心左侧。')+
+ caption('图中比较单个滤波器的系数。表中最后一列是四项相加的输出。收发两端各引入 6Tₛ 的滤波延时，合计 400 ns，不含传播延时。')
+}
+function causal(q){
+ let y=0;
+ for(let p=0;p<=q;p++){const i=q-p;if(i<=12*L&&p%L===0&&p<4*L)y+=amp(p/L)*g((i-6*L)/L)}
+ return y
+}
+function slide(){
+ const done=phase===7,last=Math.min(3,phase-3),shift=phase<2?0:n,flip=phase>0;
+ const terms=bits.map((b,i)=>amp(i)*g((n-i*L)/L)),total=terms.slice(0,Math.max(0,last+1)).reduce((s,x)=>s+x,0);
+ const titles=['原系数 h[p]','翻转为 h[−p]','移动到 h[n−p]','乘加第 1 项','乘加第 2 项','乘加第 3 项','乘加第 4 项','写入输出并准备右移'];
+ const lo=-1,hi=4,x=ticks(-L,4*L),at=i=>g((flip?shift-i:i)/L);
+ const opt={calc:true,lo,hi,h:134,xtLabel:t=>t*L,xlabel:'输入位置 p',yt:[0,1],max:1.3,min:-.98,cursor:shift/L,
+ extra:(X,Y,t,b)=>bits.map((_,i)=>line(X(i),t,X(i),b,C[i],i===last?2:1,'3 4')).join('')};
+ const tag=(shift+(flip?-1:1)*L/2)/L;
+ const heads=['翻转','移位','逐项累加','输出'];
+ const mark=phase<2?0:phase===2?1:phase===7?3:2;
+ return '<div class="stages">'+heads.map((v,i)=>'<b class="'+(mark===i?'now':'')+'">'+(i+1)+'　'+v+'</b>').join('')+'</div>'+
+ '<div class="calc"><div>'+
+ plot('① '+lane()+' 路输入 u[p]',[],{...opt,marks:x.map(i=>[i/L,i>=0&&i<4*L&&i%L===0?amp(i/L):0,i>=0&&i<4*L&&i%L===0?C[i/L]:'#a2b3c5',i%L?1.6:4,true])})+
+ plot('② '+(flip?(phase===1?'h[−p]':'h['+n+'−p]'):'h[p]'),[[x.map(i=>[i/L,at(i)]),ink,1.8]],{...opt,marks:[...bits.map((b,i)=>[i,at(i*L),C[i],i===last?6:3.5]),[tag,g(.5),C[1],5]]})+
+ plot('③ 逐点乘积',[],{...opt,marks:terms.map((v,i)=>[i,i<=last?v:0,C[i],i===last?6:3,true])})+
+ '</div><div><h2>'+titles[phase]+'</h2>'+
+ table(['p','输入','n−p','系数','乘积'],bits.map((_,i)=>[i*L,fmt(amp(i)),phase>=2?n-i*L:'—',phase>=2?fmt(at(i*L),4):'—',i<=last?fmt(terms[i],4):'—']),last)+
+ math((done?lane()+'['+n+']':('部分和 · '+Math.max(last+1,0)+' / 4'))+' ≈ <b>'+fmt(total,5)+'</b>')+
+ caption('橙色标记跟踪 h['+L/2+']，位置 p = '+tag*L+'。RRC 系数左右对称，翻转时曲线外形不变。')+'</div></div>'+
+ tip('每条彩色竖线对齐一个非零输入和一个滤波器系数。其余输入为零，省略对应的乘加。当前窗口只画出输入附近的系数。'+(done?' 本次结果与脉冲叠加法的差为 '+fmt(total-base(n/L),7)+'。':''))+
+ plot('已得到的输出样值',[],{h:139,max:1.6,cursor:n/L,marks:arr(n+(done?1:0),i=>[i/L,base(i/L),i===n?C[2]:C[0],3,true])})
+}
+
+// Ideal coherent detector. Subtracting the known 2f0 terms implements the
+// analytic low-pass projection for the non-overlapping ideal signal bands.
+function detector(u,j){
+ const w=2*pi*.9*u,I=base(u,0),Q=base(u,1),mix=2*wave(u)*(j?Math.cos(w):Math.sin(w));
+ const high=j?Q*Math.cos(2*w)+I*Math.sin(2*w):-I*Math.cos(2*w)+Q*Math.sin(2*w);
+ return {mix,high,lp:mix-high}
+}
+function down(){
+ const u=n/L,z=lane(),j=branch,at=x=>detector(x,j),v=at(u);
+ const row=(name,fn,c,max,curves=[])=>plot(name,[[fn,c,2.3],...curves],{h:140,max,cursor:u,marks:[[u,fn(u),C[2],5]]});
+ return legend([['接收波形',ink],['混频结果',C[0]],['二倍频项',C[1]],['低通输出',C[2]]])+
+ row('① r(t) = s(t)',wave,ink,1.85)+
+ row('② 乘 2'+(j?'cos':'sin')+'(ω₀t)',x=>at(x).mix,C[0],3.45,[[x=>at(x).high,C[1],1.7,'5 3']])+
+ row('③ 低通恢复 '+z+'(t)',x=>at(x).lp,C[2],1.65)+
+ math('ω₀ = 2πf₀　·　f₀ = 27 MHz<br>'+ (j?'2r(t) cos(ω₀t) = Q(t) + Q(t) cos(2ω₀t) + I(t) sin(2ω₀t)':'2r(t) sin(ω₀t) = I(t) − I(t) cos(2ω₀t) + Q(t) sin(2ω₀t)')+
+ '<br>低通输出 = 混频值 − 二倍频项 ≈ '+fmt(v.mix,4)+' − ('+fmt(v.high,4)+') ≈ <b>'+fmt(v.lp,4)+'</b>')+
+ tip('本振与载波同步。乘以 2 抵消三角恒等式中的 1/2。基带延伸至 '+fmt(15*(1+a),2)+' MHz，二倍频项从 '+fmt(54-15*(1+a),2)+' MHz 开始，理想低通可分开两者。')+
+ table(['时刻 '+fmt(u*100/3,3)+' ns','发射基带','低通恢复','ADC 样值'],[0,1].map(b=>[b?'Q':'I',fmt(base(u,b),5),fmt(detector(u,b).lp,5),(b?'Q':'I')+'['+n+'] ≈ '+fmt(detector(u,b).lp,5)]),j)+
+ caption('这里在连续时间解析模型中分离频带，随后以 '+30*L+' MHz 采样，不模拟量化。为单独观察下变频，此页无噪声。判决实验在等效基带加入噪声。')
+}
+function rc(u){
+ if(Math.abs(u)<1e-10)return 1;
+ const sinc=Math.sin(pi*u)/(pi*u);
+ if(Math.abs(2*a*Math.abs(u)-1)<1e-9)return pi*sinc/4;
+ return sinc*Math.cos(pi*a*u)/(1-(2*a*u)**2)
+}
+function cascadeSamples(){
+ const D=6*L,h=ticks(-D,D).map(i=>g(i/L)),energy=h.reduce((s,v)=>s+v*v,0);
+ return ticks(-3*L,3*L).map(i=>[i/L,h.reduce((s,v,j)=>s+v*(h[j-i]||0),0)/energy])
+}
+function cascade(){
+ const q=cascadeSamples(),r=offset/L,at=i=>q[3*L+i][1],opts={lo:-3,hi:3,h:155,max:1.24,min:-.45,yt:[0,.5,1],cursor:r};
+ const marks=f=>ticks(-3,3).map(i=>[i,f(i),i===0?C[2]:C[1],4.2]);
+ return legend([['其他符号中心',C[1]],['本符号中心',C[2]],['虚线 · 理想 RC',grey]])+
+ plot('① 发射 RRC　h(t)',[ [x=>g(x),C[0]] ],{...opts,marks:marks(x=>g(x))})+
+ plot('② 接收 RRC　h(−t)',[ [x=>g(-x),C[3]] ],{...opts,marks:marks(x=>g(-x))})+
+ plot('③ 级联 · 实际与理想',[[q,ink,2.7],[rc,grey,1.6,'5 4']],{...opts,marks:marks(i=>at(i*L))})+
+ math('频域　H<sub>RRC</sub>(f) · H<sub>RRC</sub>*(f) = |H<sub>RRC</sub>(f)|² = H<sub>RC</sub>(f)<br>时域　两端脉冲卷积，有限级联结果除以 Σ h²[m]，使中心增益为 1。')+
+ table(['中心偏移','−2Tₛ','−Tₛ','0','Tₛ','2Tₛ'],[['单端 RRC',...ticks(-2,2).map(i=>fmt(g(i),5))],['理想 RC','0','0','1','0','0'],['有限级联',...ticks(-2,2).map(i=>fmt(at(i*L),5))]],2)+
+ tip('在偏差 '+r+' Tₛ 处，前一符号、本符号、后一符号的权重分别为 <b>'+[L+offset,offset,offset-L].map(i=>fmt(at(i),5)).join('、')+'</b>。调零后，理想 RC 在非零整数倍 Tₛ 处为零。有限截长会留下小量码间干扰。')+
+ caption('绿色竖线为抽样偏差。发送和接收系数实偶对称。单端各有 '+(12*L+1)+' 个系数，级联总延迟为 '+12*L+' 点，绘图已补偿。图中各段按各自的增益约定显示。')
+}
+// Align successive two-symbol windows. The first seven animate in detail;
+// the remaining windows accumulate in batches from the same simulated stream.
+function folded(){
+ const out=model(true)[branch].rx;
+ const i=Math.min(6,Math.floor(frame/8)),progress=Math.min(1,(frame-i*8)/7),added=frame<56?i+(progress===1?1:0):Math.min(96,7+Math.ceil((frame-55)*89/23));
+ const windowAt=j=>ticks(-L,L).map(q=>[q/L,out(j*L+q)]);
+ const history=arr(added,windowAt),section=windowAt(i),first=ticks(-L,7*L).map(q=>[q/L,out(q)]);
+ const r=Math.max(1.6,...ticks(-L,96*L).map(q=>Math.abs(out(q))+.06));
+ const size={max:r,h:138},col=C[1];
+ const moving=section.map(([t,y])=>[(t+i)*(1-progress)+t*progress,y]);
+ const title=frame<56?'第 '+(i+1)+' 段　中心 k = '+i:'批量叠加至 '+added+' 段';
+ const scaling=1+3*(1-progress),lo=-1,hi=2*scaling-1;
+ const xt=progress===1?[-1,-.5,0,.5,1]:ticks(-1,Math.floor(hi)).filter(j=>j<=1||j%2===1);
+ return '<div class="stages">'+['截取','平移','叠加','完成'].map((v,j)=>'<b class="'+((frame===78?3:frame>=56||progress===1?2:progress===0?0:1)===j?'now':'')+'">'+(j+1)+'　'+v+'</b>').join('')+'</div>'+
+ plot('① '+lane()+' 路 · 前 7 段所在区间',[[first,grey,1.8],[section.map(([t,y])=>[t+i,y]),col,3]],{...size,lo:-1,hi:7,cursor:i,extra:(X,Y,t,b)=>[-1,1].map(d=>line(X(i+d),t,X(i+d),b,col,1.5,'3 3')).join('')})+
+ plot('② '+title,[[moving,col,2.6]],{...size,h:126,lo,hi,xt,xlabel:progress===1?'τ / Tₛ':'时间 / Tₛ',cursor:i*(1-progress)})+
+ plot((added?'③ 眼图 · '+added+' / 96 段':'③ 点击播放，逐段叠加'),history.map((track,j)=>[track,j===added-1&&added<=7?col:C[0],1.6,'',j===added-1&&added<=7?1:.32]),{...size,lo:-1,hi:1,h:192,xt:[-1,-.5,0,.5,1],xlabel:'τ / Tₛ',cursor:offset/L,marks:history.map(t=>[offset/L,t[L+offset][1],C[2],2.4])})+
+ math('τ = t − kTₛ　·　每段 '+(2*L+1)+' 个样值（含两端），相邻两段重叠 '+L+' 个采样间隔。')+
+ tip('上面两图逐段演示前 7 段，下图继续累积至 96 段。平移只改变时间原点，幅值保持不变。绿色竖线为判决时刻，调整定时偏差可观察眼图开口。')+
+ '<button data-act="tab1">对照判决星座 →</button>'
+}
+
+let useLong;
 const views=[source,rate,zeros,pulse,sum,spectrum,analog,modulation,receive,eye];
 function draw(){
- $('result').innerHTML=views[ch]();
+ const custom={'3.1':delay,'4.1':slide,'4.2':delay,'8.0':down,'8.1':cascade,'9.0':folded};
+ $('result').innerHTML=(custom[viewKey()]||views[ch])();
+ $('timeline').innerHTML=ruler();
  $('status').innerHTML='<b>实验参数</b><br>QPSK　<span class="mono">'+bits.join(' ')+'</span><br>符号率　30 MBaud<br>采样率　'+30*L+' MHz<br>采样间隔　'+fmt(100/3/L)+' ns<br>理论带宽　'+fmt(30*(1+a),2)+' MHz';
  if($('at')){
-  const v=ch===2?step:n;
-  $('at').value=v;$('read').textContent='n = '+v+'　t = '+v/L+' Tₛ';
-  $('minus').disabled=v===0;$('plus').disabled=v===4*L-1
+  $('at').value=n;$('read').textContent='n = '+n+'　t = '+n/L+' Tₛ';
+  $('minus').disabled=n===0;$('plus').disabled=n===4*L-1
  }
- if($('delta')){$('deltaText').textContent=offset+' 点 ('+offset/L+' Tₛ)';$('noiseText').textContent=fmt(sigma,2)}
+ if($('delta'))$('deltaText').textContent=offset+' 点 ('+offset/L+' Tₛ)';
+ if($('noise'))$('noiseText').textContent=fmt(sigma,2);
+ if($('frames')){$('frames').value=frame;$('frameNumber').textContent=frame===78?'已完成':Math.round(frame/78*100)+'%'}
+ if($('phase'))$('phase').textContent=(phase+1)+' / 8'
 }
 function controls(){
  const lanes=btn('I 路','lane0',!branch)+btn('Q 路','lane1',branch);
+ const detectorOn=viewKey()==='8.0',rcOn=viewKey()==='8.1',sampleOn=viewKey()==='8.2';
+ $('intro').textContent=descriptions[viewKey()]||lesson[ch][2];
+ $('tabs').innerHTML=(tabs[ch]||[]).map((name,i)=>btn(name,'tab'+i,i===partNo())).join('');
  let t='';
- if([2,4,8,9].includes(ch))t+=lanes;
- if(ch===8)t+='<span>符号</span>'+bits.map((b,i)=>btn('k='+i,'k'+i,k===i)).join('');
- if(ch===3)t+=btn(span?'四符号区间':'查看脉冲全长','span');
- if([2,4,7].includes(ch))t+='<button id="play" class="primary">播放</button><button data-act="replay">重播</button>';
- if([1,2,3,4,6,7].includes(ch))t+='<div class="range"><button id="minus" class="step" aria-label="上一个样点" data-act="minus">−</button><input id="at" aria-label="采样序号" type="range" min="0" max="'+(4*L-1)+'" step="1"><button id="plus" class="step" aria-label="下一个样点" data-act="plus">+</button></div><output id="read"></output>';
- if(ch===5)t=btn('长随机序列','mode0',mode===0)+btn('当前四个符号','mode1',mode===1)+btn('矩形脉冲对照','compare',compare)+'<div class="range"><label for="probe">基带频点</label><input id="probe" type="range" min="-'+15*(1+a)+'" max="'+15*(1+a)+'" step="0.25" value="'+probe+'"><output id="freq">'+probe+' MHz</output></div>';
- if(ch>=8)t+='<div class="range"><label for="delta">定时偏差</label><input id="delta" type="range" min="'+(-L/2)+'" max="'+L/2+'" step="1" value="'+offset+'"><output id="deltaText"></output></div><div class="range"><label for="noise">噪声 σ</label><input id="noise" type="range" min="0" max="0.5" step="0.01" value="'+sigma+'"><output id="noiseText"></output></div>'+btn('调零','clean');
+ if(([2,4,8,9].includes(ch)&&!rcOn)||isDelay())t+=lanes;
+ if(viewKey()==='3.0')t+=btn(span?'四符号区间':'查看脉冲全长','span');
+ if([2,4,7].includes(ch)||isDelay()||detectorOn||isFold())t+='<button id="play" class="primary">播放</button><button data-act="replay">重播</button>';
+ if(isSlide())t+=btn('单步','single')+'<output id="phase"></output>';
+ if([1,2,3,4,6,7].includes(ch)||detectorOn)t+='<div class="range"><button id="minus" class="step" aria-label="上一个样点" data-act="minus">−</button><input id="at" aria-label="采样序号" type="range" min="0" max="'+(4*L-1)+'" step="1"><button id="plus" class="step" aria-label="下一个样点" data-act="plus">+</button></div><output id="read"></output>';
+ if(isFold())t+='<div class="range"><label for="frames">形成过程</label><input type="range" id="frames" min="0" max="78" step="1"><output id="frameNumber"></output></div>'+btn('叠满 96 段','finish');
+  if(ch===5)t=btn('长随机序列','mode0',mode===0)+btn('当前四个符号','mode1',mode===1)+btn('矩形脉冲对照','compare',compare)+'<div class="range"><label for="probe">基带频点</label><input id="probe" type="range" min="-'+15*(1+a)+'" max="'+15*(1+a)+'" step="0.25" value="'+probe+'"><output id="freq">'+probe+' MHz</output></div>';
+ if(isFold())t+='<div class="break"></div>';
+ if(sampleOn||rcOn||ch===9){
+  t+='<div class="range"><label for="delta">定时偏差</label><input id="delta" type="range" min="'+(-L/2)+'" max="'+L/2+'" step="1" value="'+offset+'"><output id="deltaText"></output></div>';
+  if(!rcOn)t+='<div class="range"><label for="noise">噪声 σ</label><input id="noise" type="range" min="0" max="0.5" step="0.01" value="'+sigma+'"><output id="noiseText"></output></div>';
+  t+=btn('调零','clean')
+ }
+ if(sampleOn)t+='<div class="row choice"><span>判决序列</span>'+btn('四符号','short',!useLong)+btn('长序列','long',useLong)+'</div>';
  $('tools').style.display=t?'flex':'none';$('tools').innerHTML=t;
  if($('probe'))$('probe').oninput=e=>{probe=+e.target.value;$('freq').textContent=probe+' MHz';draw()};
  if($('at'))$('at').oninput=e=>{stop();move(+e.target.value)};
  if($('play'))$('play').onclick=()=>timer?stop():play();
- if($('delta')){
-  $('delta').oninput=e=>{offset=+e.target.value;draw()};
-  $('noise').oninput=e=>{sigma=+e.target.value;draw()}
- }
+ if($('delta'))$('delta').oninput=e=>{offset=+e.target.value;draw()};
+ if($('noise'))$('noise').oninput=e=>{sigma=+e.target.value;draw()};
+ if($('frames'))$('frames').oninput=e=>{stop();frame=+e.target.value;draw()};
  draw()
 }
 function stop(){clearInterval(timer);timer=null;if($('play'))$('play').textContent='播放'}
-function move(v){n=step=Math.max(0,Math.min(4*L-1,v));$('notice').textContent='';draw()}
+function move(v){n=step=Math.max(0,Math.min(4*L-1,v));phase=0;$('notice').textContent='';draw()}
+function advance(){
+ if(isFold()){frame=Math.min(78,frame+1);draw();if(frame===78)stop();return}
+ if(isSlide()&&phase<7){phase++;draw()}
+ else if(n===4*L-1){stop();return}
+ else move(n+1);
+ if(n===4*L-1&&(!isSlide()||phase===7))stop()
+}
+function focusAnimation(){
+ const top=innerWidth>900?document.querySelector('header').offsetHeight:0;
+ const dy=$('result').getBoundingClientRect().top-top-$('tools').offsetHeight-12;
+ if(dy>16)window.scrollBy(0,innerWidth>900?dy:Math.max(0,$('tools').getBoundingClientRect().top-8))
+}
 function play(restart=false){
- if(restart||n>=4*L-1)move(0);
- $('play').textContent='暂停';
- timer=setInterval(()=>{move(n+1);if(n===4*L-1)stop()},ch===7?95:ch===2?190:350)
+ if(isFold()){if(restart||frame===78)frame=0;draw()}
+ else if(isSlide()){if(restart||n===4*L-1&&phase===7)move(0)}
+ else if(restart||n===4*L-1)move(0);
+ $('play').textContent='暂停';focusAnimation();
+ timer=setInterval(advance,isFold()?165:isSlide()?425:ch===7||ch===8?95:ch===2?190:350)
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;
  const v=b.dataset.act;
  stop();
+ if(v.startsWith('tab')){sub[ch]=+v.slice(3);history.replaceState(null,'',sectionURL(ch,partNo()));controls();footerLinks();if($('tabs').getBoundingClientRect().top<70)window.scrollTo(0,0);return}
+ if(v.startsWith('ref')){k=+v.slice(3);term=k;draw();return}
+ if(v==='single'){if(phase===7&&n===4*L-1)move(0);else advance();return}
+ if(v==='finish'){frame=78;draw();focusAnimation();return}
+ if(v==='long'||v==='short'){useLong=v==='long';controls();return}
  if(v==='replay')return play(true);
  if(v==='minus'||v==='plus')return move(n+(v==='plus'?1:-1));
  if(v.startsWith('bit'))bits[k]=v.slice(3);
@@ -377,20 +566,22 @@ document.addEventListener('click',e=>{
  if(v==='compare')compare=!compare;
  if(v==='span')span=1-span;
  if(v.startsWith('mode'))mode=+v.slice(4);
- if(v==='clean')offset=sigma=0;
+ if(v==='clean'){offset=0;if(viewKey()!=='8.1')sigma=0}
  controls();
  const target=document.querySelector('[data-act="'+v+'"]');if(target)target.focus({preventScroll:true})
 });
 const link=(i,label)=>'<a href="#'+lesson[i][0]+'">'+label+'</a>';
 document.querySelector('nav').innerHTML=lesson.map((v,i)=>link(i,'<b>'+num(i)+'</b>'+v[1])).join('');
 function show(){
- stop();ch=Math.max(0,lesson.findIndex(v=>v[0]===location.hash.slice(1)));step=n;
+ stop();const id=location.hash.slice(1);
+ ch=Math.max(0,lesson.findIndex((v,i)=>v[0]===id||routes[i]?.includes(id)));
+ sub[ch]=Math.max(0,routes[ch]?.indexOf(id)??0);step=n;
  const stage=ch<3?'符号与采样':ch<6?'脉冲成形':ch<8?'重建与调制':'接收与判决';
  $('stage').textContent=num(ch)+' / 10　·　'+stage;
  document.querySelector('h1').textContent=lesson[ch][1];$('intro').textContent=lesson[ch][2];$('notice').textContent='';
  document.title=lesson[ch][1]+' | DVB-S2 成形与调制实验';
  $('notes').innerHTML='<details><summary>'+note[ch][0]+'</summary><p>'+note[ch][1]+'</p></details>';
- document.querySelector('footer').innerHTML=(ch?link(ch-1,'← 上一章'):'<span class="small">共 10 章</span>')+'<a class="next" href="#'+lesson[(ch+1)%10][0]+'">'+(ch===9?'回到星座映射':num(ch+1)+'　'+lesson[ch+1][1])+'　→</a>';
+ footerLinks();
  const links=document.querySelectorAll('nav a');links.forEach(x=>x.removeAttribute('aria-current'));links[ch].setAttribute('aria-current','step');
  if(innerWidth<=1050)links[ch].parentElement.scrollLeft=links[ch].offsetLeft-30;
  controls();window.scrollTo(0,0)
@@ -405,5 +596,6 @@ window.addEventListener('hashchange',show);
 let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(draw,80)});
 window.addEventListener('pagehide',stop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+new ResizeObserver(([entry])=>document.documentElement.style.setProperty('--header',entry.target.offsetHeight+'px')).observe(document.querySelector('header'));
 reset();show();
 </script></body></html>
