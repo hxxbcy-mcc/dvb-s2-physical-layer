@@ -413,7 +413,7 @@ function searchAll(){
 }
 function openSearch(){finder.showModal();searchAll();query.focus();query.select()}
 query.oninput=scope.onchange=searchAll;
-query.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')hits.querySelector('button')?.click()};
+query.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();e.stopPropagation();hits.querySelector('button')?.click()}};
 
 function go(i){
  cancelAnimationFrame(iqFrame);
