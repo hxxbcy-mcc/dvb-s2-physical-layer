@@ -108,8 +108,10 @@ const note=[
 ['收发滤波器与噪声模型','实偶对称的 RRC 系数翻转后保持不变。匹配输出除以 Σ h²[m]，使级联脉冲中心为 1。两端各截取 12 个符号周期，总群时延 12Tₛ 已补偿。加入复基带白高斯噪声，每路输入标准差为 σ√(Σ h²[m])，使归一化匹配输出每路的噪声标准差为 σ。固定随机种子以便比较。'],
 ['眼图的读法与限制','眼图采用 96 个符号中心，前四个使用第 01 章的数据，其余为固定种子的等概 QPSK 测试符号，两端另加保护符号。细线连接离散样值。每个散点取自相同定时偏差下的 I、Q 判决值。有限样本的误判计数仅用于观察，不代表协议误码率门限。']
 ];
-const from=new URLSearchParams(location.search).get('from'),page=from==='23'?23:22;
-$('back').href=(location.protocol==='file:'?'https://hxxbcy-mcc.github.io/dvb-s2-physical-layer/':'index.html')+(from==='home'?'':'#page-'+page);
+const params=new URLSearchParams(location.search),from=params.get('from'),page=from==='23'?23:22;
+const edition=params.get('edition')==='teaching'?'teaching.html':'index.html';
+const standalone=location.protocol==='file:'&&!location.pathname.includes('/dvb-s2-physical-layer/');
+$('back').href=(standalone?'dvb-s2-physical-layer/':'')+edition+(from==='home'?'':'#page-'+page);
 $('back').textContent=from==='home'?'← 返回汇报首页':'← 返回汇报第 '+page+' 页';
 let ch,L,a,n,bits,k,branch,offset,sigma,term,step,timer,mode,compare,span,probe;
 const seq=['00','01','11','10'],num=i=>String(i+1).padStart(2,'0'),fmt=(x,d=3)=>(Math.abs(x)<.5*10**-d?0:x).toFixed(d),bval=(b,j)=>(1-2*Number(b[j]))*Math.SQRT1_2,amp=(i,j=branch)=>bval(bits[i],j),lane=()=>branch?'Q':'I';

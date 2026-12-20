@@ -181,6 +181,23 @@ figure:has(.plsBox){gap:.55cqw;padding:.75cqw 1cqw}
 .txNote{color:var(--muted);font-size:1.03cqw;margin-top:.62cqw;text-align:center}
 @container (max-width:950px){.txStage{padding:.36cqw 0}.txNote{margin-top:.28cqw}.txBottom{padding:.27cqw .65cqw}.txLine .node{padding:.05cqw}.ports button{padding:.13cqw}}
 @container (max-width:500px){.txNote{display:none}.txBody{margin-top:0}.txStage{padding:.18cqw 0}.txBottom{line-height:1.25}}
+.versionNote{font-size:1.14cqw;line-height:1.55;text-align:left;border-left:.22cqw solid var(--teal);background:#eef8f6;padding:.43cqw .63cqw;color:#144b4b}
+figure:has(.versionNote) td{padding:.30cqw .38cqw;font-size:1.23cqw}
+figure:has(.versionNote){gap:.54cqw}
+.streamFrom{float:right;font:600 1.14cqw/2.9 "Microsoft YaHei";color:var(--teal)}
+.txNote button{padding:.05cqw .55cqw;font-size:1.04cqw}
+figure:has(.ringLayout){padding:.7cqw .95cqw;gap:.5cqw}
+.ringControls{gap:1.03cqw}
+.ringControls button,.ringControls select{font-size:1.17cqw;padding:.4cqw .7cqw}
+.ringLayout{display:grid;grid-template-columns:52% 48%;width:100%;align-items:center}
+.ringInfo{font-size:1.21cqw;line-height:1.79;text-align:left;padding-left:1.12cqw;border-left:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ringInfo>b{display:block;color:var(--blue);margin-bottom:.5cqw}
+.ratios{padding-top:.3cqw;color:#385370;font-size:1.13cqw}
+.pointInfo{background:#eef5fc;padding:.52cqw .67cqw;color:var(--blue);margin:.7cqw 0 0;font-size:1.17cqw}
+.iqPlane{width:20.6cqw;height:20.6cqw;margin:auto}
+.iqPlane .dot{cursor:pointer;outline:none}
+.dot[aria-pressed="true"] circle:first-child,.dot:focus-visible circle:first-child{stroke:#102e50;stroke-width:1.9}
+@container (max-width:800px){.iqPlane{width:19cqw;height:19cqw}}
 </style>
 <div id="deck"><header><strong>DVB-S2</strong>ETSI EN 302 307-1　V1.4.1　/　2014-11<div class="spacer"></div><button onclick="go(-1)">首页</button><button onclick="go(1)">系统框图</button><button onclick="openSearch()" title="按 / 打开全局搜索">全局搜索</button><button onclick="lexicon.showModal()">缩写表</button><button onclick="topicsDialog.showModal()">章节目录</button><button id="source">协议原文</button><button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">全屏</button></header><main></main><footer></footer><div id="progress"></div></div>
 <dialog id="detail"><nav><span id="caption"></span><div class="spacer"></div><button onclick="detail.close();paperAt(page)">查看整页</button><button onclick="detail.close()">关闭 ×</button></nav><img id="large" alt="协议插图"></dialog><dialog id="lexicon"><nav>缩写与字段释义<div class="spacer"></div><button onclick="lexicon.close()">关闭 ×</button></nav><div id="words"></div></dialog><dialog id="topicsDialog"><nav>章节目录<div class="spacer"></div><button onclick="topicsDialog.close()">关闭 ×</button></nav><div id="choices" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px"></div></dialog><dialog id="reader"><nav><button onclick="paperAt(page-1)">上一页</button><select aria-label="原文页码" id="number"></select><button onclick="paperAt(page+1)">下一页</button><button onclick="paper.classList.toggle('zoom')">缩放</button><div class="spacer"></div><button onclick="reader.close()">关闭 ×</button></nav><img id="paper" alt="ETSI 协议原文"></dialog>
@@ -212,9 +229,9 @@ const slides=`系统架构|1–4|16|DVB-S2 业务分类与馈电上行|DVB-S2（
 成形与调制|5.6 · A|35|根升余弦成形与信号带宽|RRC（根升余弦）滤波器的平坦段截止于 (1−α)Rs/2，过渡带结束于 (1+α)Rs/2。Rs 为符号率。|采用匹配接收滤波器时，收发级联得到升余弦响应。实际发射谱模板见附录 A。|射频理论总带宽 B = (1 + α) Rs|rrc
 成形与调制|5.6|35|正交调制与射频合成|I/Q（同相与正交分量）按原文载波约定分别乘正弦和余弦载波，相加后生成 RF（射频）信号。|两路载波正交，接收端可用相干解调恢复两路分量。右图三条曲线共用时间轴，底图的每个采样值等于上面两路同一时刻的幅度之和。|s(t) = I(t) sin(2πf₀t) + Q(t) cos(2πf₀t)|iq
 性能与应用|6|36|准无误码性能与接收门限|表 13 的每个点代表一种调制与码率组合。向右表示每符号有效比特更多，向下表示达到相同误包目标所需的 Eₛ/N₀ 更低。|正常帧、无导频，AWGN（加性白高斯噪声）下假设理想同步、无相位噪声及 50 次定点译码迭代，目标 PER（包错误率）为 10⁻⁷。|可用余量 = 实际 Eₛ/N₀ − 理想门限 − 附加损耗|perf
-性能与应用|A–F · I|58|协议附录与可选接口|A 给出输出频谱模板，B、C 提供 LDPC 地址。D 定义 ACM 命令、输入同步、空包删除、切片和质量反馈。|E 涉及新闻采集及节目传送中的信号识别。F 给出向后兼容模式。I 支持独立信令线路或带内信令。|规范性附录 A～F、I、M　·　资料性附录 G、H、J|appendix
-性能与应用|G · H · J–M|77|宽带转发器时间切片传输|附录 M 的可选模式按帧安排切片。TSN（时间切片号）在专用帧头中标识所属切片，接收机据此选择目标帧。|附录 G 补充接收机实现方法，H 给出应用及信道模型，J 为参考书目，K、L 预留。|按时间选择帧，降低后续处理吞吐量需求|77,20,130,215,175
-性能与应用|5–6 · H|36|36 MHz 信道的有效传输速率|单 TS 广播、CCM、正常帧、QPSK 1/2，满数据域。每帧 32 128 个有效 TS 比特。符号率取 30 MBaud，滚降系数 α = 0.20。|导频增加帧长，降低单位时间内的有效数据量。每符号有效比特数除以 1 + α，可得到按理论射频带宽计算的频谱效率。|R = DFL × Rs / NPL　　ηHz = R / B|calc
+性能与应用|A–F · I|58|协议附录与可选接口|A 给出输出频谱模板，B、C 提供 LDPC 地址。D 定义 ACM 命令、输入同步、空包删除、切片和质量反馈。|E 涉及新闻采集及节目传送中的信号识别。附录 F 的向后兼容内容已废弃，本版留空。I 规定模式适配输入接口。|规范性附录 A～F、I、M　·　资料性附录 G、H、J|appendix
+性能与应用|G · H · J–M|77|宽带转发器时间切片传输|附录 M 的可选模式按帧安排切片。TSN（时间切片号）在专用帧头中标识所属切片，接收机据此选择目标帧。|G.1～G.4 与 H.1～H.6 留空，指向 TR 102 376。G.5 说明终端同步，H.7 和 H.8 给出转发器模型和相位噪声模板。J 为参考书目，K、L 预留。|按时间选择帧，降低后续处理吞吐量需求|77,20,130,215,175
+性能与应用|5–6 · 表 4|36|36 MHz 信道的有效传输速率|单 TS 广播、CCM、正常帧、QPSK 1/2，满数据域。每帧 32 128 个有效 TS 比特。符号率取 30 MBaud，滚降系数 α = 0.20。|导频增加帧长，降低单位时间内的有效数据量。每符号有效比特数除以 1 + α，可得到按理论射频带宽计算的频谱效率。|R = DFL × Rs / NPL　　ηHz = R / B|calc
 性能与应用|4–5 · 表 4|21|单路 TS 输入的完整发射链路|单路 TS 广播采用 SIS 和 CCM。|单路传输流按包校验，允许跨帧切片。|单 TS · QPSK 1/2|singleTx
 性能与应用|5 · 表 D.2|62|多路 TS 输入的完整发射链路|多路 TS 广播采用 MIS 和 VCM。|独立缓存、轮询调度，每帧只承载一路输入流。|多 TS · QPSK 1/2 与 3/4|multiTx`.split('\n').map(line=>line.split('|'));
 const modules=[...new Set(slides.map(s=>s[0]))];
@@ -222,7 +239,7 @@ const topics=['业务边界 · CCM / VCM / ACM','输入同步 · CRC · 切片�
 const chapters=[['系统与业务',0,3],['基带适配',4,10],['编码与波形',11,22],['性能与应用',23,28]];
 const subgroups=[0,1,3,4,7,9,11,14,15,17,20,21,23,24,26,27,28];
 const groups=['应用范围','系统框图与发送链路','工作模式','输入与同步','切片与帧头','填充与加扰','级联纠错','比特交织','星座映射','帧结构与信令','物理层加扰','成形与调制','接收门限','附录与时间切片','速率核算','单路 TS 发射','多路 TS 发射'];
-const terms=`DVB-S2|Second Generation Digital Video Broadcasting via Satellite|第二代卫星数字视频广播系统
+const terms=`DVB-S2|Second generation DVB system for satellite broadcasting and unicasting|第二代卫星数字视频广播系统（支持广播与单播）
 ETSI|European Telecommunications Standards Institute|欧洲电信标准协会
 EN|European Norm|欧洲标准
 DSNG|Digital Satellite News Gathering|数字卫星新闻采集
@@ -230,14 +247,14 @@ TS|Transport Stream|传输流
 CCM|Constant Coding and Modulation|恒定编码调制
 VCM|Variable Coding and Modulation|可变编码调制
 ACM|Adaptive Coding and Modulation|自适应编码调制
-MPEG|Moving Picture Experts Group|动态图像专家组
+MPEG|Moving Pictures Experts Group|动态图像专家组
 GS|Generic Stream|通用流
 SIS|Single Input Stream|单输入流
 MIS|Multiple Input Stream|多输入流
 ISI|Input Stream Identifier|输入流标识符
-ISSY|Input Stream Synchronization|输入流同步字段
-ISSYI|Input Stream Synchronization Indicator|输入流同步指示位
-ISCR|Input Stream Clock Reference|输入流时钟参考
+ISSY|Input Stream Synchronizer|输入流同步器（ISSY 字段承载同步信息）
+ISSYI|Input Stream Synchronizer Indicator|输入流同步指示位
+ISCR|Input Stream Clock Reference|输入流时钟参考（附录 D.2 也写作 Input Stream Time Reference）
 NPD|Null-Packet Deletion|空包删除
 DNP|Deleted Null Packets|已删除空包计数
 CRC|Cyclic Redundancy Check|循环冗余校验
@@ -278,7 +295,7 @@ BC|Backwards-Compatible|向后兼容
 LP|Low Priority|低优先级`.split('\n').map(line=>line.split('|'));
 const focusNotes=`业务用途与输入格式|单路 TS 表示调制器接收一路传输流，其中可以复用多个节目。新闻素材回传、演播室间的节目交换也可采用 TS，业务类别取决于用途。
 图 1 的点虚线框|本例采用单路 TS 广播和 CCM（恒定编码调制）。按表 4，不启用输入流同步和空包删除，保留分包校验与跨帧切片。
-单路 TS 广播 · CCM · QPSK 1/2|正常帧含 64 800 个编码比特，每两位映射成一个符号，共 32 400 个数据符号。右图灰色模块在本例中跳过。
+单路 TS 广播 · CCM · QPSK 1/2|正常帧含 64 800 个编码比特，每两位映射成一个符号，共 32 400 个数据符号。灰色虚线框表示跳过。导频状态随第 19、20 页联动。
 返向链路（返回信道）· 附录 D.5|终端测量前向信号，通过卫星回传或可用的地面网络把测量结果送回信关站。雨衰加重时，信关站可降低码率，并为反馈延迟留出余量。
 TS 包与 UPL|一个原始 TS 包对应一个用户包（UP）。UPL（用户包长度）是帧头中记录适配后单个用户包比特数的字段。连续 GS 没有固定包界，UPL 为 0。
 附录 D.3 的扩展包长|原 TS 包仍为 188 字节。计入 DNP 与可选的 2 或 3 字节 ISSY 后，UPL 变为右表中的数值。ISSY 可携带输入流时钟参考。
@@ -305,7 +322,7 @@ g(x) 是校验用的生成多项式|x 的幂次表示比特位置。按 8 次到
 从帧长换算速率|关闭导频时每帧共 32 490 个符号，开启后为 33 282 个。符号率不变时，单帧耗时增加，传输流速率由 29.666 降至 28.960 Mbit/s。`.split('\n').map(x=>x.split('|'));
 focusNotes.push(['单输入流','表 4 满数据域'],['多输入流','表 D.2 逐帧选流']);
 function focusBlock(){
- const [heading,body]=focusNotes[pos];
+ const [heading,body]=detailData(pos)?.slice(3)||focusNotes[pos];
  return '<p class="insight"><strong>'+heading+'</strong>'+body+'</p>'
 }
 terms.push(...`CRC-8|8-bit Cyclic Redundancy Check|8 位循环冗余校验
@@ -324,6 +341,7 @@ MHz|megahertz|兆赫
 MBaud|megabaud|兆波特
 Mbit/s|megabits per second|兆比特每秒
 GF(2)|Galois Field of Order 2|二元有限域`.split('\n').map(x=>x.split('|')));
+terms.push(['TR','Technical Report','技术报告'],['QEF','Quasi-Error-Free','准无误码']);
 const defs=new Map(terms.map(([key,en,cn])=>[key,[en,cn]]));
 const termPattern=new RegExp('(?<![a-zA-Z0-9])('+[...defs.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[()]/g,c=>'\\'+c)).join('|')+')(?![a-zA-Z0-9])','g');
 function gloss(root){
@@ -450,9 +468,12 @@ function indexLessons(){
  const records=slides.map(([group,sec,p,title,a,b,f,k],i)=>{
   const extras={overview:regions.cn[2].map(r=>r[0]).join(' ')+' '+'中文图 英文原图 Functional block diagram of the DVB-S2 System',path:signalPath(),perf:performanceRows.map(r=>r.join(' ')).join(' '),pilot:'导频块数 时隙数 QPSK 1/2 关闭导频 开启导频',calc:'开启导频 关闭导频 PLFRAME 帧时长 频谱效率',psk:'单位圆 相位',apsk:'半径比 表 9 表 10',iq:'合成波形 归一化幅度',rrc:'滚降 30 MBaud 36 MHz 成形与调制实验 IQ-RRC 上采样 插零 采样点 数模转换 DAC 重建滤波'};
   let graphic=teachingFigure(k)||extras[k]||'';
+  if(k==='apsk')graphic+=' 线性信道 单位平均符号能量 '+Object.entries(ringRatios).flatMap(([r,v])=>[r,...v]).join(' ');
+  if(k==='appendix')graphic+=' 附录 F 留空 G.1～G.4 G.5 终端同步 H.1～H.6 H.7 H.8 TR 102 376 转发器模型 相位噪声模板';
   if(k==='singleTx'||k==='multiTx')for(const j of [0,1])graphic+=txDiagram(k==='multiTx',j,j);
   if(['addr','gold','pls'].includes(k))for(let j=0;j<(k==='addr'?4:2);j++)graphic+={addr:addressExample,gold:goldExample,pls:plsExample}[k](j,options);
   tmp.innerHTML=graphic.replace(/<\//g,' </');
+  if(k==='multiTx')graphic+=' TS B 48 328 48 408 48 600 q = 45 1 512 bit 1 312 312 00111';
   const text=[group,'§ '+sec,title,a,b,...focusNotes[i],f,tmp.textContent,...(regions[k.split(',')[0]]?.[2]||[]).map(r=>r[0])].join(' ');
   return {label:'第 '+(i+1)+' 页　'+title,text:text+' '+[...new Set(text.match(termPattern)||[])].map(key=>defs.get(key).join(' ')).join(' '),i}
  });
@@ -485,14 +506,18 @@ query.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();e.sto
 
 function labLink(){return '<a class="labLink" href="IQ-RRC.html?from='+(pos<0?'home':pos+1)+'">成形与调制实验 ↗</a>'}
 function go(i){
- if(i<0||i===2||i>=27)flowOrigin=null;
+ if(i<4||i>=27)flowOrigin=null;
  if(i!==18)showPairs=false;
  cancelAnimationFrame(iqFrame);
  pos=i>=slides.length||i<0?-1:i;
  const home=pos===-1;
+ if(home)syncUrl();
  progress.style.width=(pos+1)/slides.length*100+'%';
- const [group,section,p,title,a,b,formula,kind]=slides[pos]||[];
- const extraPages={0:[16,21],1:[21],2:[16,62],3:[20,21],4:[59,61],6:[20,21],7:[19,21],9:[22],10:[23],11:[22,24],12:[25,43,51],17:[33],18:[31],19:[33,35],20:[37],22:[68],24:[66,68,78],25:[21,22,31],26:[15,22,31,35],27:[16,19,22,32]};
+ const [group,section,p,title,initialA,initialB,initialFormula,kind]=slides[pos]||[];
+ const [a,b,formula]=detailData(pos)||[initialA,initialB,initialFormula];
+ const context=flowOrigin===28?'<small class="streamFrom">来自第 29 页　'+currentStream().name+' · QPSK '+currentStream().rate+'</small>':'';
+ const extraPages={0:[16,21],1:[21],2:[16,62],3:[20,21],4:[59,61],6:[20,21],7:[19,21],9:[22],10:[23],11:[22,24],12:[25,43,51],17:[33],18:[31],19:[33,35,64],20:[37],22:[68],23:[65,66,67,68,71],24:[66,67,68,71,78],25:[21,22,31],26:[15,22,31,35],27:[16,19,22,32]};
+ if(flowOrigin===28){extraPages[7]=[18,19,62];extraPages[8]=[22,62];extraPages[12]=[25,43,46];extraPages[25]=[22,31,35,62]}
  source.textContent=home?'协议图 1':'原文 p.'+p;
  source.onclick=()=>paperAt(home?15:+p);
  hideHint();if(home){
@@ -500,7 +525,7 @@ function go(i){
  foot.innerHTML='<div class="spacer"></div>'+button('开始讲解　→','go(0)','primary');
  return;
  }
- main.innerHTML=chapterNav(pos)+'<h2>'+title+'</h2><div class="content"><article><p>'+typeset(a)+'</p><p>'+typeset(b)+'</p>'+focusBlock()+'<div class="formula">'+typeset(formula)+'</div></article><figure></figure></div>';
+ main.innerHTML=chapterNav(pos)+'<h2>'+title+context+'</h2><div class="content"><article><p>'+typeset(a)+'</p><p>'+typeset(b)+'</p>'+focusBlock()+'<div class="formula">'+typeset(formula)+'</div></article><figure></figure></div>';
  foot.innerHTML='<em>§ '+section+'</em>　/　'+group+'　·　'+(pos+1)+' / '+slides.length+'<div class="spacer"></div>'+([21,22].includes(pos)?labLink():'')+(flowOrigin!==null?button('返回第 '+(flowOrigin+1)+' 页','go('+flowOrigin+')','backPath'):pos>2?'<button class="backPath" title="返回第 3 页发送链路" onclick="go(2)">返回</button>':'')+(pos===0?[9,13,21]:extraPages[pos-1]||[]).map(n=>button('p.'+n,'paperAt('+n+')')).join('')+'<div class="spacer"></div>'+button('←　上一页','go(pos-1)')+button(pos===slides.length-1?'返回首页':'下一页　→','go(pos+1)','primary');
  draw(kind,settings.get(kind)??(kind==="perf"?15:0));
 }
@@ -523,9 +548,9 @@ function teachingFigure(kind){
    <div class="label">输入 · 本例 UPL = 1 504 bit，参与校验 1 496 bit</div>
    <div class="strip"><span class="plain">0x47</span><span>第 1 包内容</span><span class="plain">0x47</span><span>第 2 包内容</span><span class="plain">0x47</span><span>第 3 包内容</span></div>
    <div class="operation">第 1 包内容 → CRC₁　　　第 2 包内容 → CRC₂</div>
-   <div class="label">输出 · 假定流起始时保留第一个 0x47</div>
-   <div class="strip"><span class="plain">0x47</span><span>第 1 包内容</span><span class="check">CRC₁</span><span>第 2 包内容</span><span class="check">CRC₂</span><span>第 3 包内容</span></div>
-   <div class="note">每包从全零状态开始计算。跨帧时替换关系延续，接收端用帧头的 SYNC 恢复 0x47。连续通用流跳过包校验。</div>
+   <div class="label">输出 · 截取连续流中间的三个包</div>
+   <div class="strip"><span class="plain">前包校验</span><span>第 1 包内容</span><span class="check">CRC₁</span><span>第 2 包内容</span><span class="check">CRC₂</span><span>第 3 包内容</span></div>
+   <div class="note">图中的包 1 前还有其他包。标准规定用当前包的校验值替换下一包的同步字节，未单独规定流起始字节。接收端用帧头的 SYNC 恢复 0x47。</div>
   </div>`,
   padding:'<div class="diagram"><div class="label">单路 TS 广播 · CCM · 正常帧 QPSK 1/2</div><div class="strip" style="grid-template-columns:1fr 2fr"><span>帧头<br>80 bit</span><span class="check">数据域 DFL<br>32 128 bit</span></div><div class="operation">两部分正好组成 32 208 bit 的基带帧</div><div class="label">数据域内的包边界 · 假设首包对齐</div><div class="strip" style="grid-template-columns:1.6fr 1fr"><span>21 个完整 TS 包</span><span class="plain">下一包前 544 bit</span></div><div class="note">剩余 960 bit 接入下一帧。字段宽度仅示意，通用结构见原文图 4。</div></div>',
   interleave:'<div class="diagram"><div class="label">QPSK 1/2 · 正常帧 · LDPC 输出比特序号</div><div class="strip">'+[0,1,2,3,4,5].map(i=>'<span>'+i+'</span>').join('')+'</div><div class="operation">↓　保持原有次序，每两位映射为一个符号</div><div class="strip"><span class="check">符号 1<br>第 0、1 位</span><span class="check">符号 2<br>第 2、3 位</span><span class="check">符号 3<br>第 4、5 位</span></div><div class="note">序号从 0 起算。第 0、1 位指最先读出的两个比特，图中仅列前 6 位。</div></div>'+button('对照 · 8PSK 交织图（原文图 7）','paperAt(26)'),
@@ -560,6 +585,7 @@ function crop(spec){
  canvas.width=(r-x)*factor;canvas.height=(b-y)*factor;
  canvas.getContext('2d').drawImage(img,-x*factor,-y*factor);
  if(location.protocol==='file:' && img.src.startsWith('file:')){
+  canvas.className='sourceCrop';canvas.dataset.region=n===22&&y===151?'22.1':String(n);
   canvas.style.cssText='max-width:45.5cqw;max-height:22cqw;width:auto;height:auto;cursor:zoom-in';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','原文第 '+n+' 页插图');
   canvas.onclick=()=>paperAt(n);target.replaceWith(canvas);return
  }
@@ -575,7 +601,58 @@ function crop(spec){
 const performanceRows=[["QPSK","1/4",0.490243,-2.35],["QPSK","1/3",0.656448,-1.24],["QPSK","2/5",0.789412,-0.3],["QPSK","1/2",0.988858,1],["QPSK","3/5",1.188304,2.23],["QPSK","2/3",1.322253,3.1],["QPSK","3/4",1.487473,4.03],["QPSK","4/5",1.587196,4.68],["QPSK","5/6",1.654663,5.18],["QPSK","8/9",1.766451,6.2],["QPSK","9/10",1.788612,6.42],["8PSK","3/5",1.779991,5.5],["8PSK","2/3",1.980636,6.62],["8PSK","3/4",2.228124,7.91],["8PSK","5/6",2.478562,9.35],["8PSK","8/9",2.646012,10.69],["8PSK","9/10",2.679207,10.98],["16APSK","2/3",2.637201,8.97],["16APSK","3/4",2.966728,10.21],["16APSK","4/5",3.165623,11.03],["16APSK","5/6",3.300184,11.61],["16APSK","8/9",3.523143,12.89],["16APSK","9/10",3.567342,13.13],["32APSK","3/4",3.703295,12.73],["32APSK","4/5",3.951571,13.64],["32APSK","5/6",4.11954,14.28],["32APSK","8/9",4.397854,15.69],["32APSK","9/10",4.453027,16.05]];
 
 let activePort=0,flowOrigin=null;
-function inspectStage(n){flowOrigin=pos;go(n-1)}
+function inspectStage(n){
+ flowOrigin=pos;
+ settings.set('psk',0);settings.set('gold',0);settings.set('rrc',0);
+ go(n-1)
+}
+// A full-chain jump identifies both the profile and the source slide.
+// The first 27 slides keep their original single-stream example on direct visits.
+const spaced=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+function currentStream(){
+ const multi=flowOrigin===28,b=multi&&activePort===1;
+ const name=multi?(b?'TS B':'TS A'):'单路 TS',rate=b?'3/4':'1/2';
+ const upl=multi?1520:1504,kb=b?48408:32208,nb=b?48600:32400,df=kb-80;
+ const mode=b?7:4,code=mode.toString(2).padStart(5,'0'),q=(64800-nb)/360;
+ return {multi,b,name,rate,upl,kb,nb,df,mode,code,q,isi:b?'02':'01',whole:Math.floor(df/upl),tail:df%upl}
+}
+function detailData(i){
+ if(flowOrigin!==28||i<4||i>26)return;
+ const {name,rate,upl,kb,nb,df,code,q,isi,whole,tail}=currentStream();
+ const d=spaced(df),a=spaced(kb),b=spaced(nb),parity=spaced(64800-nb),left=spaced(upl-tail);
+ const sub={
+  5:['两路 TS 共同进入一个调制器。每路原始包都是 188 字节，并以 0x47 开头。','当前选取 '+name+'，采用 QPSK '+rate+'。多流广播按 VCM 为各路分配固定保护等级。','UPL = (188 + 2) × 8 = 1 520 bit','输入流标识','本帧 MATYPE-2 记录 ISI = 0x'+isi+'。每帧只取一个输入端口，接收端据此将数据域分回各自的流。'],
+  6:['采用多路 TS 广播和 VCM。各路分别追加短 ISSY（输入流同步字段），关闭空包删除。','短 ISSY 占 2 字节，用于传送同步信息。接收端可借助输入流时钟参考恢复原有包速率。','ISSYI = 1　　NPD = 0　　UPL = 1 520 bit','包长变化','原始 TS 包仍是 188 字节。追加 ISSY 后参与后续处理的用户包为 190 字节，无 DNP 字段。'],
+  7:['每个用户包含 188 字节的 TS 包和 2 字节的短 ISSY。CRC-8 跳过同步字节，其余 189 字节参与计算。',slides[6][5],slides[6][6],'按输入流计算','寄存器逐包清零。'+name+' 的校验值替换同一路下一包的同步字节，其他输入流的包不参与。'],
+  8:['合并器按表 D.2 的 Read (1) 轮询。选中 '+name+' 时，切片器从该路缓存读取 '+d+' 位。','假设首次读取从包边界开始，可取出 '+whole+' 个完整用户包及下一包的前 '+spaced(tail)+' 位。',d+' = '+whole+' × 1 520 + '+spaced(tail),'跨帧接续','下次读取 '+name+' 时，先接续 '+left+' 位。插入其他流的帧或虚拟帧不影响该端口的切片位置。'],
+  9:['本帧来自 '+name+'。MATYPE-2 中 ISI = 0x'+isi+'。UPL = 1 520 bit，DFL = '+d+' bit。','若首帧与包起点对齐，SYNCD = 0。再读本路时，先接续上一帧的残包，SYNCD = '+left+' bit。',slides[8][6],...focusNotes[8]],
+  10:['按表 D.2 的多路 TS 广播配置，各路使用满数据域，允许跨帧切包，不加填充。','正常帧 QPSK '+rate+' 的 BCH 输入长度为 '+a+' bit。减去 80 bit 帧头，DFL = '+d+' bit。','填充位数 = '+a+' − 80 − '+d+' = 0','数据不足时','缓存不足就轮询下一个端口。如果所有端口都无法提供满数据域，则插入虚拟帧。'],
+  11:[slides[10][4],'对整个 BBFRAME 的帧头及数据域加扰，本帧无填充。加扰前后均为 '+a+' bit。',slides[10][6],...focusNotes[10]],
+  12:['BCH 外码在已加扰的基带帧后追加 192 位。LDPC 内码再对整个 BCH 码字追加 '+parity+' 位。','所选 '+name+' 采用正常帧，内码码率为 '+b+' / 64 800 = '+rate+'。',a+' → '+b+' → 64 800 bit','级联码率','基带帧长度与纠错帧长度之比为 '+a+' / 64 800 ≈ '+(kb/64800).toFixed(4)+'。计算原始 TS 速率时还需扣除帧头及 ISSY。'],
+  13:['正常帧、码率 '+rate+' 时，BCH 外码将 '+a+' bit 基带帧编码为 '+b+' bit 码字，设计纠错能力为每个码字 12 bit。',slides[12][5],slides[12][6],...focusNotes[12]],
+  14:['正常帧 '+rate+' 的地址步长为 q = '+q+'，校验位数为 '+parity+'。信息位从 0 编号，每 360 位切换到下一行基地址。',slides[13][5],'a = [x + '+q+' (k mod 360)] mod '+parity,'地址表选择','按本路内码码率使用表 B.'+(q===45?7:4)+'。图中显示每行的前四个基地址，实际编码要遍历整行。'],
+  15:[name+' 采用 QPSK '+rate+'，按 §5.3.3 跳过比特交织。LDPC 输出按原序每两位映射为一个复符号。',slides[14][5],slides[14][6],...focusNotes[14]],
+  18:['正常帧 QPSK '+rate+' 映射出 32 400 个数据符号，每 90 个符号组成一个时隙。',slides[17][5],'S = 32 400 ÷ 90 = 360','虚拟帧','按表 D.2，若所有端口都不够发一帧，则发虚拟帧，由帧头与 36 个未调制载波时隙组成。虚拟帧不消耗任何一路的用户包。'],
+  19:['本帧来自 '+name+'。表 12 中 QPSK '+rate+' 的 MODCOD 编号为 '+parseInt(code,2)+'，写成 5 位二进制为 '+code+'。','TYPE 高位为 0 表示正常帧。低位指示导频。关闭时 7 位信令为 '+code+'00，开启时为 '+code+'01。',slides[18][6],'前 6 位与生成矩阵','将 '+code+'0 中取值为 1 的各位对应的矩阵行按位异或得到 32 位。第 7 位决定配对规则，最后异或掩码得到 64 位。'],
+  20:['正常帧 QPSK '+rate+' 仍有 360 个数据时隙。开启导频后每 16 个时隙插入 36 个导频符号，若与下一帧起点重合则省略。',slides[19][5],slides[19][6],...focusNotes[19]],
+  27:['多路 TS 广播、VCM、正常帧、30 MBaud、α = 0.20。两路缓存均充足，A 和 B 各发一帧，循环发送。','两路每帧分别传送 32 128 和 48 328 位。每个 1 520 位的用户包中包含 1 504 位原始 TS。','原始 TS 速率 = 数据域速率 × 1 504 / 1 520','统计时间','同为 QPSK 正常帧，时长相同。计算单路平均速率时用该路一个数据域的有效比特数除以两帧的总时间。']
+ };
+ return sub[i+1]
+}
+function multiDiagram(kind,v,options){
+ const {name,rate,kb,nb,df,whole,tail,upl}=currentStream();
+ if(kind==='npd')return '<div class="diagram"><div class="label">'+name+' · 用户包长度</div><div class="strip" style="grid-template-columns:3fr 1fr"><span>TS 包 · 188 字节</span><span class="check">ISSY · 2 字节</span></div><div class="operation">↓　每包共 190 字节</div></div>'+grid([['UPL','1 520 bit'],['同步字节','8 bit'],['参与 CRC-8 的部分','1 512 bit']]);
+ if(kind==='padding')return '<div class="diagram"><div class="label">'+name+' · QPSK '+rate+' · 无填充</div><div class="strip" style="grid-template-columns:1fr 2fr"><span>帧头 80 bit</span><span class="check">数据域 '+spaced(df)+' bit</span></div><div class="operation">基带帧长 '+spaced(kb)+' bit</div><div class="label">首次读取对齐包起点时</div><div class="strip"><span>'+whole+' 个完整用户包</span><span class="plain">下一包前 '+spaced(tail)+' 位</span></div><div class="note">余下 '+spaced(upl-tail)+' 位留在该路缓存中，等待下次读取。各段宽度仅示意。</div></div>';
+ if(kind==='calc'){
+  const n=32490+v*792,r=df*30/(2*n)*1504/1520,total=(32128+48328)*30/(2*n)*1504/1520;
+  return options(['关闭导频','开启导频'])+grid([['每帧符号数',spaced(n)],['两帧时长',(2*n/30000).toFixed(4)+' ms'],[name+' 原始 TS 速率',r.toFixed(3)+' Mbit/s'],['合计原始 TS 速率',total.toFixed(3)+' Mbit/s'],['总频谱效率',(total/36).toFixed(4)+' bit/s/Hz']]);
+ }
+ const base=teachingFigure(kind);
+ if(kind==='bch')return base.replaceAll('32 208',spaced(kb)).replaceAll('32 400',spaced(nb));
+ if(kind==='crc')return base.replace('1 504 bit，参与校验 1 496 bit','1 520 bit，参与校验 1 512 bit').replaceAll('包内容','包及 ISSY');
+ if(kind==='interleave')return base.replace('QPSK 1/2','QPSK '+rate);
+}
+
 function selectPort(i){activePort=i;draw('multiTx',settings.get('pilot')||0)}
 function txDiagram(multi,port,pilot){
  const second=multi&&port===1,rate=second?'3/4':'1/2',kb=second?'48 408':'32 208',df=second?'48 328':'32 128',nb=second?'48 600':'32 400';
@@ -625,7 +702,7 @@ function txDiagram(multi,port,pilot){
   '<div class="txBottom"><strong>'+(multi?'逐帧选流':'单流连续切片')+'</strong><div>'+
   (multi?'<b>每个数据域只取一路。</b> 各路 TS 包附加 2 字节 ISSY 后，UPL = 1 520 bit。轮询时跳过数据不足的端口，均不足则发虚拟帧。<br>本帧取 TS '+(second?'B':'A')+'，MATYPE-2 标明 ISI = '+isi+'。两路均不删空包、不填充，按各自的固定码率共用一条发射链路。':
   '<b>单路输入无需多流合并。</b> 关闭输入流同步和空包删除。按表 4 装满数据域，允许跨帧切包，无填充、无虚拟帧。<br>若帧首对齐包头，32 128 bit 可容纳 21 个完整包和下一包的前 544 bit，剩余 960 bit 在下一帧接续。')+'</div></div>'+
-  '<div class="txNote">按 01 至 04 顺序逐行从左至右读取　·　灰色虚线表示跳过　·　上变频、功放与天线为信关站典型射频实现</div>'
+  '<div class="txNote">'+(multi?button('输入同步','inspectStage(6)')+' '+button('包校验','inspectStage(7)')+' '+button('速率核算','inspectStage(27)')+'　':'按 01 至 04 顺序逐行从左至右读取　·　')+'灰色虚线表示跳过　·　上变频、功放与天线为信关站典型射频实现</div>'
 }
 
 function signalPath(){
@@ -639,27 +716,28 @@ function signalPath(){
  ];
  return '<div class="path">'+stages.map((s,i)=>{
   let cells=[];
-  for(let j=0;j<s.length;j+=2)cells.push(s[j]===null?'<strong>射频输出</strong>':button(s[j+1],'go('+(s[j]+1)+')',[4,8,13].includes(s[j])?'skip':''));
+  for(let j=0;j<s.length;j+=2)cells.push(s[j]===null?'<strong>射频输出</strong>':button(s[j+1],'go('+(s[j]+1)+')',([4,8,13].includes(s[j])||(s[j]===18&&!settings.get('pilot')))?'skip':''));
   if(i%2)cells.reverse();
   return '<div>'+cells.join(i%2?'←':'→')+'</div>';
- }).join('')+'</div><small>发送链路 · 点击模块查看原理　'+button('接收门限 · 表 13','go(23)')+'</small>';
+ }).join('')+'</div><small>点击模块查看原理　'+button(settings.get('pilot')?'导频已开启':'导频已关闭','go(19)')+'　'+button('接收门限 · 表 13','go(23)')+'</small>';
 }
 function addressExample(v,options){
- const k=[0,1,359,360][v],offset=90*(k%360);
- const base=k<360?[54,9318,14392,27561]:[55,7263,4635,2530];
- const addresses=base.map(x=>(x+offset)%32400);
+ const {b:rate34,q,nb}=currentStream(),p=64800-nb;
+ const k=[0,1,359,360][v],offset=q*(k%360);
+ const base=(rate34?[[0,6385,7901,14611],[1,11359,2698,357]]:[[54,9318,14392,27561],[55,7263,4635,2530]])[+(k>=360)];
+ const addresses=base.map(x=>(x+offset)%p);
  return options(['k = 0','k = 1','k = 359','k = 360'])+
-  '<div class="steps"><b>输入信息位 i<sub>'+k+'</sub>　→　表 B.4 第 '+(k<360?1:2)+' 行</b>'+
+  '<div class="steps"><b>输入信息位 i<sub>'+k+'</sub>　→　表 B.'+(rate34?7:4)+' 第 '+(k<360?1:2)+' 行</b>'+
   '<div>基地址 x（节选）<code>'+base.join('　')+'</code></div>'+
-  '<div>地址偏移 +'+offset+'，对 32 400 取模 ↓<code>'+addresses.join('　')+'</code></div>'+
+  '<div>地址偏移 +'+offset+'，对 '+spaced(p)+' 取模 ↓<code>'+addresses.join('　')+'</code></div>'+
   '<div>各地址异或写入　p[a] ← p[a] ⊕ i<sub>'+k+'</sub></div></div>'+
-  button('查阅完整地址表','paperAt(43)');
+  button('查阅完整地址表','paperAt('+(rate34?46:43)+')');
 }
 // EN 302 307-1, §5.5.2.4, Figure 13b. The MSB selects row 1.
 const G32=['01'.repeat(16),'0011'.repeat(8),'00001111'.repeat(4),'0000000011111111'.repeat(2),'0'.repeat(16)+'1'.repeat(16),'1'.repeat(32)];
 const plsMask='0111000110011101100000111100100101010011010000100010110111111010';
 function plsBits(pilot){
- const data='001000'+pilot;
+ const data=currentStream().code+'0'+pilot;
  const coded=Array.from({length:32},(_,i)=>G32.reduce((v,row,j)=>v^(data[j]&row[i]),0)).join('');
  const paired=[...coded].map(bit=>bit+(Number(bit)^pilot)).join('');
  const masked=[...paired].map((bit,i)=>bit^plsMask[i]).join('');
@@ -671,11 +749,11 @@ function plsExample(pilot,options){
  const group=x=>x.match(/.{4}/g).join(' ');
  const bits=x=>'<code>'+x.match(/.{32}/g).map(group).join('<br>')+'</code>';
  const rows=G32.map((r,i)=>'<div class="'+(data[i]==='1'?'selected':'')+'"><span>'+data[i]+'　→　行 '+(i+1)+'</span><code>'+group(r)+'</code></div>').join('');
- const fields='<div class="fields"><span>MODCOD <b>00100</b></span><span>正常帧 <b>0</b></span><span>导频 <b>'+pilot+'</b></span></div>';
+ const fields='<div class="fields"><span>MODCOD <b>'+data.slice(0,5)+'</b></span><span>正常帧 <b>0</b></span><span>导频 <b>'+pilot+'</b></span></div>';
  const switcher=button(showPairs?'← 查看生成矩阵':'查看配对和 64 位结果 →',"showPairs=!showPairs;draw('pls',"+pilot+")");
  return options(['关闭导频','开启导频'])+'<div class="plsBox">'+fields+
  (showPairs?'<div class="codes">① 每位'+(pilot?'与其反码配对，0 → 01，1 → 10':'重复一次，0 → 00，1 → 11')+bits(paired)+'② 与以下固定掩码逐位异或'+bits(plsMask)+'③ 发送的 64 位信令序列'+bits(masked)+'</div>':
- '<div class="explain">输入 001000　·　生成矩阵 G（图 13b）</div><div class="gMatrix">'+rows+'</div><div class="explain">32 位结果等于高亮行。第 7 位控制下一步配对。</div>')+'</div>'+switcher;
+ '<div class="explain">输入 '+data.slice(0,6)+'　·　生成矩阵 G（图 13b）</div><div class="gMatrix">'+rows+'</div><div class="explain">高亮行按位异或　<code>'+group(coded)+'</code></div>')+'</div>'+switcher;
 }
 function goldExample(n,options){
  // Generate only the two portions needed for this six-symbol example.
@@ -692,7 +770,7 @@ function goldExample(n,options){
  return options(['n = 0','n = 1'])+
   '<small>帧头后的前 6 个符号　·　z(i) = x(i+n) ⊕ y(i)</small>'+
   grid([['符号序号 i',...indices],['低位 z(i)',...low],['高位 z(i+131072)',...high],['R = 2 × 高位 + 低位',...rotation],['旋转系数',...rotation.map(r=>['1','j','−1','−j'][r])]])+
-  '<small>接收端乘共轭系数还原相位　·　'+button('序列发生器 · 图 15','paperAt(35)')+'</small>';
+  '<div class="versionNote"><b>原文差异</b>　第 34 页公式的上限为 2¹⁸ − 2（262 142）。第 35 页注 2 和第 64 页附录 E 将 n 写为 0 至 262 141。广播默认取 n = 0。</div>'+button('对照原文注 2 与图 15','paperAt(35)');
 }
 function performancePlot(fig,v){
  const names=['QPSK','8PSK','16APSK','32APSK'];
@@ -744,6 +822,7 @@ function draw(kind,v){
  renderFigure(kind,v);
  main.querySelectorAll('article,figure,h2').forEach(gloss);
  fitContent();
+ syncUrl();
 }
 function fitContent(){
  const a=main.querySelector('article');if(!a||pos>=27)return;
@@ -751,13 +830,70 @@ function fitContent(){
  do{a.style.fontSize=size+'cqw';size-=.025}while(a.offsetHeight>a.parentNode.clientHeight&&size>1.07)
 }
 window.addEventListener('resize',fitContent);
+// Figures 11 and 12. Labels start at the first positive angle on each
+// ring, then progress counterclockwise. The outer ring of 32APSK starts at 0°.
+const apskLabels=[
+ ['1100 1110 1111 1101','0100 0000 1000 1010 0010 0110 0111 0011 1011 1001 0001 0101'],
+ ['10001 10101 10111 10011','10000 00000 00001 00101 00100 10100 10110 00110 00111 00011 00010 10010','11000 01000 11001 01001 01101 11101 01100 11100 11110 01110 11111 01111 01011 11011 01010 11010']
+].map(mode=>mode.map(labels=>labels.split(' ')));
+const ringRatios={'2/3':['3.15'],'3/4':['2.85','2.84','5.27'],'4/5':['2.75','2.72','4.87'],'5/6':['2.70','2.64','4.64'],'8/9':['2.60','2.54','4.33'],'9/10':['2.57','2.53','4.30']};
+let ringRate='3/4';
+function ringModel(v,rate){
+ const entry=ringRatios[rate],labels=apskLabels[v];
+ const ratios=v?[1,+entry[1],+entry[2]]:[1,+entry[0]];
+ const mean=ratios.reduce((s,r,k)=>s+labels[k].length*r*r,0)/(v?32:16);
+ return ratios.map((ratio,k)=>{
+  const radius=ratio/Math.sqrt(mean);
+  const points=labels[k].map((bits,j)=>{
+   const angle=[45,15,0][k]+360*j/labels[k].length;
+   return {bits,angle,i:radius*Math.cos(angle*Math.PI/180),q:radius*Math.sin(angle*Math.PI/180)}
+  });
+  return {radius,ratio,points}
+ })
+}
+function apskPlot(fig,v,options){
+ if(v&&ringRate==='2/3')ringRate='3/4';
+ const rings=ringModel(v,ringRate),colors=['#006e68','#14549b','#ae4b0a'],names=['内环',v?'中环':'外环','外环'];
+ const dot=x=>+x.toFixed(4),coord=x=>Math.abs(x)<0.0005?'0.000':x.toFixed(3);
+ const points=rings.flatMap(r=>r.points),sub=['₁','₂','₃'];
+ const grid=[-1,-.5,.5,1].map(x=>'<path d="M'+x*100+' -144v288 M-144 '+x*100+'h288" stroke="#dee7f1"/>').join('');
+ const circles=rings.map((r,k)=>'<circle r="'+dot(100*r.radius)+'" fill="none" stroke="'+colors[k]+'" opacity=".65" stroke-width="1.25"/>').join('');
+ const dots=rings.map((r,k)=>r.points.map(pt=>'<g class="dot" data-bits="'+pt.bits+'" role="button" tabindex="0" aria-label="'+pt.bits+'，相位 '+pt.angle+' 度"><circle r="8" fill="transparent"/><circle r="5.6" fill="'+colors[k]+'" stroke="white" stroke-width="1.4"/></g>').join('')).join('');
+ const sourcePage=29+v;
+ source.textContent='原文 p.'+sourcePage;source.onclick=()=>paperAt(sourcePage);
+ const rates=Object.keys(ringRatios).slice(v).map(rate=>'<option '+(ringRate===rate?'selected':'')+'>'+rate+'</option>').join('');
+ const plot='<svg class="iqPlane" viewBox="-164 -164 328 328" role="group" aria-label="按所选码率绘制的单位平均符号能量星座图">'+grid+
+  '<path d="M-144 0H144L137 -4 M144 0L137 4 M0 144V-144L-4 -137 M0 -144L4 -137" fill="none" stroke="#566f86" stroke-width="1.4"/>'+
+  '<g fill="#2c4864" font-size="15" text-anchor="middle"><text x="155" y="5">I</text><text x="0" y="-149">Q</text><text x="-100" y="158">−1</text><text x="0" y="158">0</text><text x="100" y="158">1</text></g>'+circles+
+  '<path class="ray" stroke="#667d96" stroke-dasharray="4 3" fill="none"/>'+dots+'</svg>';
+ const ratios=rings.map((r,k)=>'<div><b style="color:'+colors[k]+'">● '+names[k]+'</b>　R'+sub[k]+' = '+r.radius.toFixed(3)+'</div>').join('');
+ const gamma=rings.slice(1).map((r,k)=>'R'+sub[k+1]+'/R₁ = '+r.ratio.toFixed(2)).join('　');
+ fig.innerHTML='<div class="row ringControls">'+options(['16APSK','32APSK'])+'<label>码率 <select aria-label="APSK 码率">'+rates+'</select></label>'+button('原图 '+(11+v),'paperAt('+sourcePage+')')+'</div>'+
+   '<div class="ringLayout">'+plot+'<div class="ringInfo"><b>单位平均符号能量</b>'+ratios+'<div class="ratios">'+gamma+'</div><div class="pointInfo" aria-live="polite"></div></div></div>'+
+   '<small>线性信道 · 表 '+(9+v)+'　　悬停或点选星座点，查看比特标号和坐标</small>';
+ const nodes=[...fig.querySelectorAll('.dot')],readout=fig.querySelector('.pointInfo');
+ function select(j){
+  const pt=points[j];
+  nodes.forEach((node,k)=>node.setAttribute('aria-pressed',String(j===k)));
+  fig.querySelector('.ray').setAttribute('d','M0 0L'+dot(100*pt.i)+' '+dot(-100*pt.q));
+  readout.innerHTML='<b>比特 '+pt.bits+'　'+pt.angle+'°</b><br>I = '+coord(pt.i)+'　Q = '+coord(pt.q)
+ }
+ nodes.forEach((node,j)=>{
+  const pt=points[j];node.setAttribute('transform','translate('+dot(100*pt.i)+' '+dot(-100*pt.q)+')');
+  node.onclick=node.onpointerenter=node.onfocus=()=>select(j);
+  node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(j)}}
+ });
+ select(0);
+ fig.querySelector('select').onchange=e=>{ringRate=e.target.value;draw('apsk',v);fig.querySelector('select').focus()};
+}
 function renderFigure(kind,v){
  settings.set(kind,v);
- const synced=['pls','pilot','calc','singleTx','multiTx'];if(synced.includes(kind))for(const k of synced)settings.set(k,v);
+ if(pilotViews.includes(kind))for(const k of pilotViews)settings.set(k,v);
  const fig=document.querySelector('figure');
  const options=names=>'<div class="row">'+names.map((name,i)=>button(name,"draw('"+kind+"',"+i+")",v===i?'on':'')).join('')+'</div>';
  if(kind==='singleTx'||kind==='multiTx'){fig.parentElement.classList.add('txBody');fig.innerHTML=txDiagram(kind==='multiTx',activePort,v);return}
  if(kind==='path'){fig.innerHTML=signalPath();return}
+ if(flowOrigin===28&&['npd','padding','calc','bch','crc','interleave'].includes(kind)){fig.innerHTML=multiDiagram(kind,v,options);return}
  if(kind==='addr'){fig.innerHTML=addressExample(v,options);return}
  if(kind==='pls'){fig.innerHTML=plsExample(v,options);return}
  if(kind==='gold'){fig.innerHTML=goldExample(v,options);return}
@@ -777,20 +913,16 @@ function renderFigure(kind,v){
  const diagram=teachingFigure(kind);
  if(diagram){fig.innerHTML=diagram;return}
  if(kind.includes(',')){fig.innerHTML='';crop(kind);return}
- if(kind==='psk'||kind==='apsk'){
- const isPsk=kind==='psk'; source.textContent='原文 p.'+(isPsk?28:29+v);source.onclick=()=>paperAt(isPsk?28:29+v);
- fig.innerHTML=options(isPsk?['QPSK','8PSK']:['16APSK','32APSK']);
- const legend=document.createElement('small');
- legend.innerHTML=(isPsk?['单位圆 · 相位 45° + k × 90°','单位圆 · 相位 k × 45°']:['3/4 码率 · R₂/R₁ = 2.85（表 9）','3/4 码率 · R₂/R₁ = 2.84，R₃/R₁ = 5.27（表 10）'])[v];
- fig.appendChild(legend);
- crop((isPsk?['28,68,23,166,96','28,68,142,166,218']:['29,63,23,180,124','30,50,23,185,141'])[v]);
- fig.querySelector('img').style.maxHeight='20cqw';
-
- return
+ if(kind==='apsk'){apskPlot(fig,v,options);return}
+ if(kind==='psk'){
+  source.textContent='原文 p.28';source.onclick=()=>paperAt(28);
+  fig.innerHTML=options(['QPSK','8PSK'])+'<small>'+['单位圆 · 相位 45° + k × 90°','单位圆 · 相位 k × 45°'][v]+'</small>';
+  crop(['28,68,23,166,96','28,68,142,166,218'][v]);
+  fig.querySelector('img').style.maxHeight='19.6cqw';return
  }
  if(kind==='pilot'){
  const s=360,n=v*Math.floor((s-1)/16);
- fig.innerHTML=options(['关闭导频','开启导频'])+'<b>QPSK 1/2 · 正常帧 · TYPE 0'+v+'</b>'+grid([['数据时隙数',s],['帧头与数据符号','90 + 32 400'],['导频块数',n],['导频符号数',36*n],['整帧符号数',90*(s+1)+36*n]]);return
+ fig.innerHTML=options(['关闭导频','开启导频'])+'<b>QPSK '+currentStream().rate+' · 正常帧 · TYPE 0'+v+'</b>'+grid([['数据时隙数',s],['帧头与数据符号','90 + 32 400'],['导频块数',n],['导频符号数',36*n],['整帧符号数',90*(s+1)+36*n]]);return
  }
  if(kind==='calc'){
  const slots=64800/2/90;
@@ -799,7 +931,7 @@ function renderFigure(kind,v){
  fig.innerHTML=options(['关闭导频','开启导频'])+grid([['PLFRAME',n+' 个符号'],['帧时长',(n/30000).toFixed(4)+' ms'],['有效比特 / 符号',(32128/n).toFixed(6)],['按 36 MHz 计算',(r/36).toFixed(4)+' bit/s/Hz'],['TS 速率',r.toFixed(3)+' Mbit/s']])+'<small>开启导频后每帧增加 792 个符号，净速率下降 '+(100*792/33282).toFixed(2)+'%。</small>';return
  }
  if(kind==='appendix'){
- fig.innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.65cqw">'+[37,39,51,58,64,65,66,68,72,74,75,76,77].map((p,i)=>button(String.fromCharCode(65+i)+'　p.'+p,'paperAt('+p+')')).join('')+'</div>';return
+ fig.innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.65cqw">'+[37,39,51,58,64,65,66,68,72,74,75,76,77].map((p,i)=>button(String.fromCharCode(65+i)+(['F','K','L'].includes(String.fromCharCode(65+i))?(i===5?' 留空':' 预留'):'')+'　p.'+p,'paperAt('+p+')')).join('')+'</div><div class="row">'+button('G.5　终端同步','paperAt(67)')+button('H.7　转发器','paperAt(68)')+button('H.8　相位噪声','paperAt(71)')+'</div>';return
  }
  if(kind==='iq'){startIQ(fig);return}
  const alpha=[.2,.25,.35][v];
@@ -838,7 +970,31 @@ choices.innerHTML=chapters.map(([name,a,b],c)=>'<section><h3>第'+'一二三四'
  const j=subgroups.indexOf(i);
  return (j<0?'':'<h4>'+groups[j]+'</h4>')+button(row[3],'topicsDialog.close();go('+i+')')
 }).join('')+'</section>').join('');
-function openPage(){const m=location.hash.match(/^#page-([1-9]|1[0-9]|2[0-9])$/);go(m?Number(m[1])-1:-1)}
+const pilotViews=['pls','pilot','calc','singleTx','multiTx'];
+// A clean slide URL opens the default example. Reloading the current tab
+// keeps the selected stream, pilot switch and interactive chart settings.
+function syncUrl(){
+ const hash=pos<0?'':'#page-'+(pos+1);
+ const state={slide:pos,flowOrigin,activePort,pilot:settings.get('pilot')||0,
+  apsk:settings.get('apsk')||0,ringRate,showPairs};
+ try{history.replaceState(state,'',location.pathname+location.search+hash)}
+ catch{ /* Some browsers restrict changes to local file URLs. */ }
+}
+function openPage(){
+ const m=location.hash.match(/^#page-([1-9]\d*)$/);
+ const i=m&&+m[1]<=slides.length?+m[1]-1:-1;
+ const state=history.state;
+ flowOrigin=null;
+ if(state?.slide===i){
+  if([27,28].includes(state.flowOrigin)&&i>=0&&i<27)flowOrigin=state.flowOrigin;
+  activePort=+(state.activePort===1);
+  for(const k of pilotViews)settings.set(k,+(state.pilot===1));
+  settings.set('apsk',+(state.apsk===1));
+  if(Object.hasOwn(ringRatios,state.ringRate))ringRate=state.ringRate;
+  showPairs=!!state.showPairs;
+ }
+ go(i)
+}
 window.addEventListener('hashchange',openPage);
 openPage()
 </script></html>
