@@ -522,7 +522,7 @@ function go(i){
  source.onclick=()=>paperAt(home?15:+p);
  hideHint();if(home){
  main.innerHTML='<h1>DVB-S2 系统架构与物理层技术</h1><div class="map">'+modules.map((name,j)=>button('<b>'+['§ 1–4','§ 5.1','§ 5.2','§ 5.3','§ 5.4','§ 5.5','§ 5.6','§ 6 · A–M'][j]+'</b><h3>'+name+'</h3><small>'+topics[j]+'</small>','jump('+j+')')).join('')+'</div>';
- foot.innerHTML='<div class="spacer"></div>'+button('开始讲解　→','go(0)','primary');
+ foot.innerHTML='<div class="spacer"></div><a href="./DVB-S2X.html" style="color:var(--blue);text-decoration:none;border:1px solid #b7cfe6;border-radius:.28em;padding:.4em .78em;margin-right:.7em">DVB-S2X 汇报 &#8599;</a>'+button('开始讲解　→','go(0)','primary');
  return;
  }
  main.innerHTML=chapterNav(pos)+'<h2>'+title+context+'</h2><div class="content"><article><p>'+typeset(a)+'</p><p>'+typeset(b)+'</p>'+focusBlock()+'<div class="formula">'+typeset(formula)+'</div></article><figure></figure></div>';
